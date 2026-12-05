@@ -11,10 +11,13 @@
 	"locales": [
 		"en",
 		"de",
+		"en-GB",
 		"es",
 		"fr",
 		"ja",
+		"nl",
 		"pirate",
+		"ro",
 		"zh-Hant"
 	]
 }
