@@ -1,0 +1,127 @@
+# Runs the render tests of VitaAutotests on the latest Linux build of Vita3K once a month, with Vulkan
+# and with OpenGL, and publishes what they drew next to the images a Vita gives, like FifoCI does for
+# Dolphin. The results go to the rendertest-results branch, which the /rendertest page reads.
+
+name: Render tests
+
+on:
+    # 04:00 UTC on the first day of every month.
+    schedule:
+        - cron: "0 4 1 * *"
+
+    workflow_dispatch:
+        inputs:
+            autotests_ref:
+                description: "The VitaAutotests commit, branch or tag to test with"
+                required: false
+                default: "4bc6389c3cf6d12952a46c091458e10582f47858"
+
+permissions:
+    contents: write
+
+# One run at a time: two would fight over the results branch.
+concurrency:
+    group: "rendertest"
+    cancel-in-progress: false
+
+env:
+    QT_VERSION: "6.11.0"
+    # The head of Vita3K/VitaAutotests#77, which has the render tests. Use master once it is merged.
+    DEFAULT_AUTOTESTS_REF: "4bc6389c3cf6d12952a46c091458e10582f47858"
+    RESULTS_BRANCH: rendertest-results
+
+jobs:
+    rendertest:
+        runs-on: ubuntu-26.04
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            # lavapipe and llvmpipe, Mesa's CPU drivers for Vulkan and OpenGL
+            - name: Install the dependencies
+              run: |
+                  sudo apt-get update
+                  sudo apt-get -y install mesa-vulkan-drivers libgl1-mesa-dri libegl1 python3 unzip
+
+            - name: Install Qt ${{ env.QT_VERSION }}
+              uses: jurplel/install-qt-action@v4
+              with:
+                  version: ${{ env.QT_VERSION }}
+                  modules: qtmultimedia
+                  cache: true
+                  install-deps: "true"
+
+            # The build the continuous release of Vita3K has now
+            - name: Download the latest Vita3K build
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  body="$(gh release view continuous --repo Vita3K/Vita3K --json body --jq .body)"
+                  echo "$body"
+                  echo "VITA3K_COMMIT=$(echo "$body" | sed -n 's/^Corresponding commit: //p')" >> "$GITHUB_ENV"
+                  echo "VITA3K_BUILD=$(echo "$body" | sed -n 's/^Vita3K Build: //p')" >> "$GITHUB_ENV"
+
+                  gh release download continuous --repo Vita3K/Vita3K --pattern ubuntu-latest.zip
+                  mkdir -p vita3k
+                  unzip -q ubuntu-latest.zip -d vita3k
+                  chmod +x vita3k/Vita3K
+
+            - name: Check out the autotests
+              uses: actions/checkout@v7
+              with:
+                  repository: Vita3K/VitaAutotests
+                  ref: ${{ inputs.autotests_ref || env.DEFAULT_AUTOTESTS_REF }}
+                  path: autotests
+
+            - name: Build the autotests
+              run: |
+                  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/autotests:/src" -w /src vitasdk/vitasdk:latest \
+                      sh -c 'cmake -B build && cmake --build build -j"$(nproc)"'
+
+            # They don't match the Vita's images yet, so a failing run is expected and goes on to publish
+            - name: Run the render tests (Vulkan)
+              continue-on-error: true
+              run: bash scripts/rendertest/run.sh Vulkan vita3k/Vita3K autotests raw/vulkan
+
+            - name: Run the render tests (OpenGL)
+              continue-on-error: true
+              run: bash scripts/rendertest/run.sh OpenGL vita3k/Vita3K autotests raw/opengl
+
+            - name: Upload the raw results
+              uses: actions/upload-artifact@v7
+              with:
+                  name: rendertest-raw
+                  path: raw
+                  if-no-files-found: error
+
+            # The branch the results page reads, made on the first run
+            - name: Check out the results
+              env:
+                  TOKEN: ${{ github.token }}
+              run: |
+                  url="https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+                  if git ls-remote --exit-code --heads "$url" "$RESULTS_BRANCH" > /dev/null; then
+                      git clone --depth 1 --branch "$RESULTS_BRANCH" "$url" results
+                  else
+                      git init -b "$RESULTS_BRANCH" results
+                      git -C results remote add origin "$url"
+                  fi
+
+            - name: Add this run to the results
+              run: |
+                  date="$(date -u +%F)"
+                  python3 scripts/rendertest/collect.py \
+                      --results results --autotests autotests \
+                      --id "${date%-*}-b${VITA3K_BUILD}" --date "$date" \
+                      --build "$VITA3K_BUILD" --commit "$VITA3K_COMMIT" \
+                      --autotests-ref "$(git -C autotests rev-parse HEAD)" \
+                      vulkan=raw/vulkan opengl=raw/opengl
+
+            - name: Publish the results
+              working-directory: results
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add -A
+                  git commit -m "Render tests of Vita3K build ${VITA3K_BUILD}" || exit 0
+                  git push origin "HEAD:${RESULTS_BRANCH}"
