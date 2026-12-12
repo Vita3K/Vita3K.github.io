@@ -5,97 +5,112 @@
     import PageHeader from "#lib/components/PageHeader.svelte";
 
     /**
-     * The results of the render tests of VitaAutotests on the latest build of Vita3K, which
-     * .github/workflows/rendertest.yml adds to this branch once a month. Read in the browser, since a
-     * deploy of the site would otherwise pin the page to the results of the day.
+     * The results of the render tests of VitaAutotests on the latest build of Vita3K. VitaAutotests runs
+     * them once a month, and publishes each run as a release tagged rendertest-*, see
+     * tools/rendertest in that repository: the captures are its assets, and its body holds a JSON
+     * comment with the tests and how they ended. Read in the browser, with the release API and the
+     * assets' own links, so a deploy of this site isn't needed for new results.
      */
-    // `?repo=<owner>/<name>` reads the results of a fork, to try the workflow there
+    // `?repo=<owner>/<name>` reads the releases of a fork, to try the workflow there
     const REPOSITORY =
         (typeof location !== "undefined" &&
             new URLSearchParams(location.search).get("repo")?.match(/^[\w.-]+\/[\w.-]+$/)?.[0]) ||
-        "Vita3K/Vita3K.github.io";
-    const RESULTS_URL = `https://raw.githubusercontent.com/${REPOSITORY}/rendertest-results`;
+        "Vita3K/VitaAutotests";
+    const RELEASES_URL = `https://api.github.com/repos/${REPOSITORY}/releases?per_page=30`;
+    const META = /<!--\s*rendertest\s+(\{[\s\S]*\})\s*-->/;
 
-    type BackendSummary = { matched: number; total: number };
-    type RunSummary = {
-        id: string;
-        date: string;
+    type TestStatus = { status: string; reason: string };
+    type Meta = {
         build: string;
         commit: string;
         autotests: string;
-        summary: Record<string, BackendSummary>;
+        date: string;
+        /** The captures of each test, the ones with an image a Vita gave */
+        captures: Record<string, string[]>;
+        status: Record<string, Record<string, TestStatus>>;
     };
-    type CaptureResult = { image?: string; diff?: string; match: boolean };
-    type Capture = { name: string; reference: string | null; results: Record<string, CaptureResult> };
-    type TestResult = { name: string; status: Record<string, { status: string; reason: string }>; captures: Capture[] };
-    type Run = RunSummary & { backends: string[]; tests: TestResult[] };
+    type Run = Meta & { tag: string; backends: string[]; assets: Record<string, string> };
+    type Release = { tag_name: string; body: string | null; assets: { name: string; browser_download_url: string }[] };
 
     const BACKEND_NAMES: Record<string, string> = { vulkan: "Vulkan", opengl: "OpenGL" };
 
-    let runs: RunSummary[] = $state([]);
+    let runs: Run[] = $state([]);
     let selected = $state("");
-    let run: Run | null = $state(null);
     let loading = $state(true);
     let failed = $state(false);
     let onlyDiffering = $state(true);
     // The image the reader looks at in place of each backend's, the pixels that differ from the Vita's
     let showDiff = $state(false);
 
-    let current = $derived(runs.find((entry) => entry.id === selected));
+    let run = $derived(runs.find((entry) => entry.tag === selected));
 
-    const imageUrl = (hash: string) => `${RESULTS_URL}/images/${hash}.png`;
+    const referenceUrl = (shown: Run, test: string, capture: string) =>
+        `https://raw.githubusercontent.com/${REPOSITORY}/${shown.autotests}/tests/render/${test}.${capture}.png`;
+
+    /** What a backend drew for a capture: its image, and the image of the pixels that differ if it differs. */
+    function result(shown: Run, backend: string, test: string, capture: string) {
+        const image = shown.assets[`${backend}.${test}.${capture}.png`];
+        const diff = shown.assets[`${backend}.${test}.${capture}.diff.png`];
+
+        return { image, diff, match: image !== undefined && diff === undefined };
+    }
 
     /** A test with a capture that doesn't match, or that doesn't end as the Vita's does. */
-    function differs(test: TestResult, backends: string[]): boolean {
-        return backends.some(
+    function differs(shown: Run, test: string): boolean {
+        return shown.backends.some(
             (backend) =>
-                !["PASS", "SKIP"].includes(test.status[backend]?.status ?? "FAIL") ||
-                test.captures.some((capture) => !capture.results[backend]?.match),
+                !["PASS", "SKIP"].includes(shown.status[backend]?.[test]?.status ?? "FAIL") ||
+                shown.captures[test].some((capture) => !result(shown, backend, test, capture).match),
         );
     }
 
-    let shownTests = $derived.by(() => {
-        const shown: Run | null = run;
+    function matched(shown: Run, backend: string): [number, number] {
+        const all = Object.entries(shown.captures).flatMap(([test, names]) => names.map((name) => [test, name]));
 
-        return shown ? shown.tests.filter((test) => !onlyDiffering || differs(test, shown.backends)) : [];
-    });
-
-    async function load<T>(path: string): Promise<T> {
-        const response = await fetch(`${RESULTS_URL}/${path}`);
-
-        if (!response.ok) {
-            throw new Error(`${path}: HTTP ${response.status}`);
-        }
-
-        return (await response.json()) as T;
+        return [all.filter(([test, name]) => result(shown, backend, test, name).match).length, all.length];
     }
 
-    async function selectRun(id: string) {
-        selected = id;
-        loading = true;
+    let shownTests = $derived.by(() => {
+        const shown: Run | undefined = run;
+
+        return shown
+            ? Object.keys(shown.captures)
+                  .sort()
+                  .filter((test) => !onlyDiffering || differs(shown, test))
+            : [];
+    });
+
+    function toRun(release: Release): Run | null {
+        const meta = release.body?.match(META)?.[1];
+
+        if (!release.tag_name.startsWith("rendertest-") || !meta) {
+            return null;
+        }
 
         try {
-            run = await load<Run>(`runs/${id}.json`);
-            failed = false;
+            const parsed = JSON.parse(meta) as Meta;
+            const assets = Object.fromEntries(release.assets.map((asset) => [asset.name, asset.browser_download_url]));
+
+            return { ...parsed, tag: release.tag_name, backends: Object.keys(parsed.status), assets };
         } catch {
-            failed = true;
-        } finally {
-            loading = false;
+            return null;
         }
     }
 
     onMount(async () => {
         try {
-            runs = (await load<{ runs: RunSummary[] }>("index.json")).runs;
+            const response = await fetch(RELEASES_URL);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const releases = (await response.json()) as Release[];
+            runs = releases.map(toRun).filter((entry): entry is Run => entry !== null);
+            selected = runs[0]?.tag ?? "";
         } catch {
             failed = true;
-            loading = false;
-            return;
-        }
-
-        if (runs.length > 0) {
-            await selectRun(runs[0].id);
-        } else {
+        } finally {
             loading = false;
         }
     });
@@ -122,13 +137,9 @@
             <div class="controls">
                 <label>
                     {m.rendertest_run()}
-                    <select
-                        class="form-select"
-                        value={selected}
-                        onchange={(event) => selectRun(event.currentTarget.value)}
-                    >
-                        {#each runs as entry (entry.id)}
-                            <option value={entry.id}>{entry.date}, {m.rendertest_build({ build: entry.build })}</option>
+                    <select class="form-select" bind:value={selected}>
+                        {#each runs as entry (entry.tag)}
+                            <option value={entry.tag}>{entry.date}, {m.rendertest_build({ build: entry.build })}</option>
                         {/each}
                     </select>
                 </label>
@@ -148,22 +159,22 @@
                 >
                 ·
                 <a
-                    href="https://github.com/Vita3K/VitaAutotests/commit/{run.autotests}"
+                    href="https://github.com/{REPOSITORY}/commit/{run.autotests}"
                     target="_blank"
                     rel="noopener">VitaAutotests {run.autotests.slice(0, 8)}</a
                 >
                 {#each run.backends as backend (backend)}
-                    {@const counts = current?.summary[backend]}
-                    · {BACKEND_NAMES[backend] ?? backend}: {counts?.matched}/{counts?.total}
+                    {@const [passing, total] = matched(run, backend)}
+                    · {BACKEND_NAMES[backend] ?? backend}: {passing}/{total}
                 {/each}
             </p>
 
-            {#each shownTests as test (test.name)}
+            {#each shownTests as test (test)}
                 <div class="test">
                     <h2>
-                        {test.name}
+                        {test}
                         {#each run.backends as backend (backend)}
-                            {@const status = test.status[backend]}
+                            {@const status = run.status[backend]?.[test]}
                             <span
                                 class="badge {status?.status === 'PASS' ? 'text-bg-success' : 'text-bg-danger'}"
                                 title={status?.reason}>{BACKEND_NAMES[backend] ?? backend}: {status?.status ?? "-"}</span
@@ -171,24 +182,22 @@
                         {/each}
                     </h2>
                     <div class="captures">
-                        {#each test.captures as capture (capture.name)}
-                            <div class="capture-name">{capture.name}</div>
+                        {#each run.captures[test] as capture (capture)}
+                            <div class="capture-name">{capture}</div>
                             <div class="row-images">
                                 <figure>
-                                    {#if capture.reference}
-                                        <a href={imageUrl(capture.reference)} target="_blank" rel="noopener">
-                                            <img src={imageUrl(capture.reference)} alt="Vita" loading="lazy" />
-                                        </a>
-                                    {/if}
+                                    <a href={referenceUrl(run, test, capture)} target="_blank" rel="noopener">
+                                        <img src={referenceUrl(run, test, capture)} alt="Vita" loading="lazy" />
+                                    </a>
                                     <figcaption>Vita</figcaption>
                                 </figure>
                                 {#each run.backends as backend (backend)}
-                                    {@const result = capture.results[backend]}
-                                    {@const hash = showDiff ? (result?.diff ?? result?.image) : result?.image}
-                                    <figure class:differs={!result?.match}>
-                                        {#if hash}
-                                            <a href={imageUrl(hash)} target="_blank" rel="noopener">
-                                                <img src={imageUrl(hash)} alt={backend} loading="lazy" />
+                                    {@const drawn = result(run, backend, test, capture)}
+                                    {@const url = showDiff ? (drawn.diff ?? drawn.image) : drawn.image}
+                                    <figure class:differs={!drawn.match}>
+                                        {#if url}
+                                            <a href={url} target="_blank" rel="noopener">
+                                                <img src={url} alt={backend} loading="lazy" />
                                             </a>
                                         {:else}
                                             <div class="missing">{m.rendertest_missing()}</div>
