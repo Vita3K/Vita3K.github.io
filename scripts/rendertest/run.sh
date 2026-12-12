@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs the render tests of VitaAutotests headless on a Linux build of Vita3K with its default settings
-# and one backend, and compares what they draw with the images a Vita gives. Vulkan runs on lavapipe
-# and OpenGL on llvmpipe, Mesa's CPU drivers.
+# Runs the render tests of VitaAutotests headless on a Linux build of Vita3K, with its default settings
+# but surface sync and the given backend, and compares what they draw with the images a Vita gives.
+# Vulkan runs on lavapipe and OpenGL on llvmpipe, Mesa's CPU drivers.
 # Usage: run.sh <Vulkan|OpenGL> <Vita3K binary> <VitaAutotests checkout> <output folder>
 # The checkout has its vpk built in build/. The output folder gets the captures of the tests, the
 # images of the pixels that differ from the Vita's, and the output of run_tests.py as results.txt.
@@ -33,6 +33,16 @@ export LIBGL_ALWAYS_SOFTWARE=1
 # Installing runs the vpk once, with "list" so it only prints the test names
 "$VITA3K" -B "$BACKEND" --frontend sdl --launch-uri "psgm:play?titleid=$TITLE_ID&arg=list" \
     "$AUTOTESTS_DIR/build/tests/vita-autotests.vpk" > "$OUT_DIR/install.log" 2>&1
+
+# The tests read what they drew from the framebuffer in the Vita's memory, which Vita3K only writes back
+# with surface sync, off by default as a speed hack. The one setting that isn't the default.
+config="$(find "$work_dir" -name config.yml | head -n 1)"
+if [ -z "$config" ]; then
+    echo "no config.yml was made by the install" >&2
+    exit 2
+fi
+sed -i 's/^\( *disable-surface-sync:\).*/\1 false/' "$config"
+grep disable-surface-sync "$config"
 
 # run_tests.py puts the captures in the output folder, and the tests write them to ux0 of the emulated Vita
 status=0
