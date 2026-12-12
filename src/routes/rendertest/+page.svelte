@@ -9,7 +9,12 @@
      * .github/workflows/rendertest.yml adds to this branch once a month. Read in the browser, since a
      * deploy of the site would otherwise pin the page to the results of the day.
      */
-    const RESULTS_URL = "https://raw.githubusercontent.com/Vita3K/Vita3K.github.io/rendertest-results";
+    // `?repo=<owner>/<name>` reads the results of a fork, to try the workflow there
+    const REPOSITORY =
+        (typeof location !== "undefined" &&
+            new URLSearchParams(location.search).get("repo")?.match(/^[\w.-]+\/[\w.-]+$/)?.[0]) ||
+        "Vita3K/Vita3K.github.io";
+    const RESULTS_URL = `https://raw.githubusercontent.com/${REPOSITORY}/rendertest-results`;
 
     type BackendSummary = { matched: number; total: number };
     type RunSummary = {
