@@ -1,0 +1,148 @@
+// What the pages behind the home page have in common: a title in column 1 and the text that
+// introduces the page in column 5, over the same dark ground.
+
+.page {
+    position: relative;
+    isolation: isolate;
+    padding-bottom: 104px;
+    background: $bg-color;
+    color: $white;
+
+    @media (max-width: $phone) {
+        padding-bottom: 72px;
+    }
+}
+
+.page-sky {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: calc(var(--nav-height) + 340px);
+    background: linear-gradient(180deg, #150e14, $bg-color 90%);
+    mask-image: linear-gradient(180deg, #000 45%, transparent);
+    opacity: 0.6;
+    overflow: hidden;
+}
+
+.page-title {
+    margin: 0;
+    color: $white;
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+
+    &:lang(ja),
+    &:lang(zh) {
+        line-height: 1.22;
+        letter-spacing: -0.01em;
+        font-feature-settings: "palt";
+    }
+}
+
+.page-header {
+    position: relative;
+    align-items: end;
+    row-gap: 20px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid rgba($white, 0.14);
+
+    // A light that keeps running along the line below the title.
+    &::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        height: 1px;
+        width: 30%;
+        background: linear-gradient(90deg, transparent, $primary 40%, #ffc9a3 50%, $primary 60%, transparent);
+        animation: page-light 7s ease-in-out infinite alternate;
+    }
+}
+
+.page-header__title {
+    grid-column: 1 / span 4;
+    animation: page-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.page-header__body {
+    grid-column: 5 / -1;
+    animation: page-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+}
+
+.page-header__description {
+    margin: 0;
+    color: rgba($white, 0.8);
+    font-size: 1.125rem;
+    line-height: 1.7;
+    text-wrap: pretty;
+}
+
+@keyframes page-light {
+    to {
+        // The way from one end of the line to the other, in widths of the light
+        transform: translateX(calc(100% / 0.3 - 100%));
+    }
+}
+
+@keyframes page-rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+}
+
+@media (max-width: $compact) {
+    .page-header__title,
+    .page-header__body {
+        grid-column: 1 / -1;
+    }
+
+    .page-header {
+        padding-bottom: 32px;
+    }
+}
+
+@media (max-width: $phone) {
+    .page-header__description {
+        font-size: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-header::after,
+    .page-header__title,
+    .page-header__body {
+        animation: none;
+    }
+}
+
+// From one page to the next
+
+.site-nav {
+    view-transition-name: site-nav;
+}
+
+::view-transition-old(root) {
+    animation: page-leave 0.16s ease-in both;
+}
+
+::view-transition-new(root) {
+    // Short, as the page takes no clicks until it has ended.
+    animation: page-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-leave {
+    to {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+@keyframes page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(36px);
+    }
+}

@@ -54,8 +54,8 @@
 </script>
 
 <section class="text-white" id="footer">
-    <div class="container">
-        <div class="footer-shell">
+    <div class="site-wrap">
+        <div class="site-grid">
             <div class="footer-brand">
                 <a class="footer-home" href={resolve("/")} aria-label={m.nav_home()}>
                     <img

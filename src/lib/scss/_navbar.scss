@@ -1,200 +1,279 @@
 // Styling for the navbar
-#mainNav {
-    border-bottom: 1px solid transparent;
-    background-color: rgba($bg-color, 0.55);
+
+.site-nav {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1030;
+    border-bottom: 1px solid rgba($white, 0.14);
+    background: rgba($bg-color, 0.92);
     -webkit-backdrop-filter: saturate(160%) blur(14px);
     backdrop-filter: saturate(160%) blur(14px);
-    @include sans-serif-font;
-    transition:
-        background-color 0.3s ease,
-        border-color 0.3s ease,
-        box-shadow 0.3s ease;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
 
-    &.navbar-scrolled {
-        border-bottom-color: rgba($white, 0.07);
-        background-color: rgba(darken($bg-color, 2%), 0.82);
-        box-shadow: 0 0.75rem 2rem -1.25rem rgba($black, 0.8);
-    }
+.site-nav__row {
+    display: flex;
+    align-items: center;
+    height: var(--nav-height);
+}
 
-    .logo {
+.site-nav__logo {
+    flex: none;
+
+    img {
+        display: block;
+        width: 36px;
+        height: 36px;
         transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    a:hover > .logo {
+    &:hover img {
         transform: rotate(-8deg) scale(1.08);
     }
+}
 
-    .navbar-brand {
-        font-weight: 700;
-        text-transform: uppercase;
-        color: $primary;
-        @include sans-serif-font;
+.site-nav__toggle {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 -10px 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: $white;
 
-        &:focus,
-        &:hover {
-            color: darken($primary, .1);
-        }
+    .icon {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+.site-nav__menu {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    margin-left: 36px;
+}
+
+.site-nav__links {
+    display: flex;
+    align-items: stretch;
+    gap: clamp(20px, 2.1vw, 30px);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
     }
 
-    .vertical-separator {
+    a {
         position: relative;
-        display: inline-block;
-        width: 4px;
-        height: 2vw;
-        border-radius: 0px;
-        margin-bottom: -2px;
-        color: #fff;
-        border-bottom: 2px solid transparent;
-        background: rgba(255, 255, 255, 0.2);
-        align-self: center;
-    }
+        display: flex;
+        align-items: center;
+        color: rgba($white, 0.92);
+        text-decoration: none;
+        // Sits on the bar's own bottom line.
+        box-shadow: inset 0 0 0 $primary;
+        transition:
+            color 0.2s,
+            box-shadow 0.2s;
 
-    padding-left: 1rem;
-    padding-right: 1rem;
-
-    .navbar-toggler {
-        border-color: $primary;
-        margin: 0.25rem 0.25rem 0.25rem 0.25rem;
-        padding: 0.25rem 0.75rem;
-
-        &-icon {
-            // Filter that makes the SVG match $primary
-            filter: invert(53%) sepia(35%) saturate(6754%) hue-rotate(339deg) brightness(102%) contrast(88%);
+        &:hover,
+        &[aria-current="page"] {
+            color: $white;
+            box-shadow: inset 0 -2px 0 $primary;
         }
-    }
 
-    .navbar-nav {
-        >li.nav-item {
+        // The link ends with its letters and is as tall as the bar, so the ring needs a box
+        // of its own to go around the text.
+        &:focus-visible {
+            outline: none;
 
-            >a.nav-link,
-            >a.nav-link:focus {
-                font-size: .9rem;
-                font-weight: 700;
-                text-transform: uppercase;
-                color: fade-out($white, .3);
-
-                &:hover {
-                    color: $primary;
-                }
-
-                &.active {
-                    position: relative;
-                    color: $primary !important;
-                    background-color: transparent;
-
-                    &::after {
-                        content: "";
-                        position: absolute;
-                        left: 50%;
-                        bottom: 0.1rem;
-                        width: 4px;
-                        height: 4px;
-                        border-radius: 50%;
-                        background: $primary;
-                        translate: -50% 0;
-                    }
-
-                    &:hover {
-                        background-color: transparent;
-                    }
-                }
+            &::before {
+                content: "";
+                position: absolute;
+                inset: 18px -8px;
+                border-radius: 4px;
+                outline: 2px solid $primary;
             }
         }
+    }
+}
 
+// Links that leave the site step back behind the pages of the site itself.
+.site-nav__links--out {
+    margin-left: auto;
+    padding-left: 30px;
+
+    a {
+        color: rgba($white, 0.62);
+        font-weight: 500;
+    }
+}
+
+.site-nav__lang {
+    position: relative;
+    flex: none;
+    margin-left: 26px;
+    padding-left: 26px;
+
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 1px;
+        height: 20px;
+        translate: 0 -50%;
+        background: rgba($white, 0.24);
+    }
+
+    select {
+        appearance: none;
+        // As wide as the language it shows, not as the longest one in the list.
+        field-sizing: content;
+        max-width: 11rem;
+        padding: 6px 22px 6px 0;
+        border: 0;
+        background: none;
+        color: rgba($white, 0.8);
+        font: inherit;
+        text-overflow: ellipsis;
+        cursor: pointer;
+        color-scheme: dark;
+
+        &:hover {
+            color: $white;
+        }
+    }
+
+    option {
+        background-color: $bg-color;
+        color: $white;
+    }
+
+    .icon {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        translate: 0 -50%;
+        stroke-width: 3.1;
+        pointer-events: none;
+    }
+}
+
+@media (max-width: $compact) {
+    .site-nav__toggle {
+        display: grid;
+    }
+
+    .site-nav__menu {
+        position: absolute;
+        inset: 100% 0 auto;
+        display: none;
+        height: auto;
+        max-height: calc(100dvh - var(--nav-height));
+        margin: 1px 0 0;
+        padding: 8px var(--page-margin) 20px;
+        overflow-y: auto;
+        border-bottom: 1px solid rgba($white, 0.14);
+        background: $bg-color;
+        font-size: 1.0625rem;
+    }
+
+    .site-nav--open .site-nav__menu {
+        display: block;
+    }
+
+    .site-nav__links {
+        display: block;
+        height: auto;
+
+        li {
+            border-bottom: 1px solid rgba($white, 0.14);
+        }
+
+        a {
+            flex: 1;
+            padding: 14px 0;
+
+            &:hover,
+            &[aria-current="page"] {
+                color: $primary;
+                box-shadow: none;
+            }
+
+            &:focus-visible::before {
+                inset: 4px -8px;
+            }
+        }
+    }
+
+    .site-nav__links--out {
+        margin: 0;
+        padding: 0;
+    }
+
+    .site-nav__lang {
+        width: fit-content;
+        margin: 10px 0 0;
+        padding: 0;
+
+        &::before {
+            content: none;
+        }
 
         select {
-            background-color: transparent;
-            color: $white;
-            border: 0px solid $white;
-            padding: 5px 10px;
-            border-radius: 5px;
-            cursor: pointer;
-            color-scheme: dark;
-
-            &:hover {
-                background-color: $gray-900;
-                color: $white;
-            }
-            option {
-                background-color: $gray-900;
-                color: $white;
-            }
-        }
-
-    }
-
-
-    @media (min-width: 992px) {
-
-        .navbar-brand {
-            color: fade-out($white, .3);
-
-            &:focus,
-            &:hover {
-                color: $white;
-            }
-        }
-
-
-        .navbar-nav>li.nav-item>a.nav-link {
-            padding: 0.5rem 1rem;
-        }
-
-        .navbar-nav>li.nav-item>a.nav-link,
-        .navbar-nav>li.nav-item>a.nav-link:focus {
-            color: fade-out($white, .3);
-
-            &:hover {
-                color: $white;
-            }
+            max-width: 100%;
+            padding-block: 10px;
         }
     }
 }
 
-
-.navbar>.container {
-    max-width: fit-content;
-}
-
-@media (max-width: 991.98px) {
-    .vertical-separator {
-        width: 100% !important;
-        height: 4px !important;
-    }
-
-    .navbar>.container {
-        width: 100%;
-        max-width: 100%;
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
-    }
-
-    .navbar-collapse {
-        width: 100%;
+// The menu button needs a script. Without one the links stay in the bar and scroll sideways.
+@media (max-width: $compact) and (scripting: none) {
+    .site-nav__toggle,
+    .site-nav__lang {
         display: none;
+    }
 
-        &.show {
-            display: block;
+    .site-nav__menu {
+        position: static;
+        display: flex;
+        height: 100%;
+        margin: 0 0 0 24px;
+        padding: 0;
+        overflow: auto hidden;
+        border: 0;
+        background: none;
+        font-size: inherit;
+    }
+
+    .site-nav__links {
+        display: flex;
+        height: 100%;
+
+        li {
+            border: 0;
+        }
+
+        a {
+            padding: 0;
+            white-space: nowrap;
         }
     }
 
-    .navbar-nav {
-        width: 100%;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.5rem;
-        padding: 1rem 0;
-    }
-
-    .navbar-nav>li.nav-item {
-        display: flex;
-        justify-content: center;
-        width: 100%;
-    }
-
-    .navbar-nav>li.nav-item>a.nav-link {
-        width: 100%;
-        text-align: center;
-        padding: 0.75rem 1rem;
+    .site-nav__links--out {
+        padding-left: 24px;
     }
 }

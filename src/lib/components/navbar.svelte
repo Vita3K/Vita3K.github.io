@@ -3,7 +3,7 @@
     import { m } from "#lib/paraglide/messages.js";
     import { setLocale, getLocale, locales } from "#lib/paraglide/runtime.js";
     import { page } from "$app/state";
-    import VerticalSeparator from "#lib/components/VerticalSeparator.svelte";
+    import Icon from "#lib/components/Icon.svelte";
     import { onMount } from "svelte";
 
     import logo from "#lib/assets/logo.svg";
@@ -163,8 +163,29 @@
         setLocale(value as (typeof locales)[number]);
     }
 
+    const siteLinks = [
+        { href: resolve("/quickstart"), label: () => m.nav_quickstart() },
+        { href: resolve("/blog"), label: () => m.nav_blog() },
+        { href: resolve("/faq"), label: () => m.nav_faqs() },
+        { href: resolve("/download"), label: () => m.nav_download() },
+        { href: resolve("/compatibility"), label: () => m.nav_compatibility() },
+    ];
+
+    const externalLinks = [
+        { href: "https://discord.gg/6aGwQzh", label: () => "Discord" },
+        { href: "https://github.com/Vita3K", label: () => "GitHub" },
+        { href: "https://crowdin.vita3k.org", label: () => m.nav_translate() },
+        { href: "https://ko-fi.com/vita3k", label: () => m.nav_donate() },
+    ];
+
+    /** A blog post still counts as being in the blog. */
+    function isCurrent(href: string) {
+        const { pathname } = page.url;
+
+        return pathname === href || pathname.startsWith(`${href}/`);
+    }
+
     let navCollapsed = $state(true);
-    let scrollY = $state(0);
     function toggleNavbar() {
         navCollapsed = !navCollapsed;
     }
@@ -172,124 +193,83 @@
     function collapseNavbar() {
         navCollapsed = true;
     }
+
+    let header: HTMLElement | null = $state(null);
+    let toggleButton: HTMLButtonElement | null = $state(null);
+
+    function handleKeydown(event: KeyboardEvent) {
+        if (event.key === "Escape" && !navCollapsed) {
+            collapseNavbar();
+            toggleButton?.focus();
+        }
+    }
+
+    /** The open menu lies on top of the page, so it closes once the focus moves on to the page. */
+    function handleFocusOut(event: FocusEvent) {
+        const next = event.relatedTarget;
+
+        if (next instanceof Node && !header?.contains(next)) {
+            collapseNavbar();
+        }
+    }
 </script>
 
-<svelte:window bind:scrollY />
+<svelte:window onkeydown={handleKeydown} />
 
-<nav
-    class="navbar navbar-expand-lg navbar-light fixed-top"
-    class:navbar-scrolled={scrollY > 8 || !navCollapsed}
-    id="mainNav"
+<header
+    class="site-nav"
+    class:site-nav--open={!navCollapsed}
+    bind:this={header}
+    onfocusout={handleFocusOut}
 >
-    <div class="container">
-        <a class="nav-link" href={resolve("/")} onclick={collapseNavbar}>
+    <nav class="site-wrap site-nav__row">
+        <a class="site-nav__logo" href={resolve("/")} onclick={collapseNavbar}>
             <img
-                class="logo"
                 src={logo}
-                width="32"
-                height="32"
+                width="36"
+                height="36"
                 title={m.footer_logo_by({ name: "Gordon Mackay" })}
                 alt={m.nav_home()}
             />
         </a>
         <button
-            class="navbar-toggler navbar-toggler-right"
+            class="site-nav__toggle"
             type="button"
             aria-controls="navbarResponsive"
             aria-expanded={!navCollapsed}
             aria-label={m.nav_toggle_navigation()}
+            bind:this={toggleButton}
             onclick={toggleNavbar}
         >
-            <span class="navbar-toggler-icon"></span>
+            <Icon name={navCollapsed ? "menu" : "close"} />
         </button>
-        <div
-            class="navbar-collapse collapse"
-            class:show={!navCollapsed}
-            id="navbarResponsive"
-        >
-            <ul class="navbar-nav ml-auto text-center">
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link
-                    {page.url.pathname === resolve('/quickstart')
-                            ? 'active'
-                            : ''}"
-                        href={resolve("/quickstart")}
-                        onclick={collapseNavbar}>{m.nav_quickstart()}</a
-                    >
-                </li>
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link
-                        {page.url.pathname.startsWith(resolve('/blog'))
-                            ? 'active'
-                            : ''}"
-                        href={resolve("/blog")}
-                        onclick={collapseNavbar}>{m.nav_blog()}</a
-                    >
-                </li>
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link
-                        {page.url.pathname === resolve('/faq') ? 'active' : ''}"
-                        href={resolve("/faq")}
-                        onclick={collapseNavbar}>{m.nav_faqs()}</a
-                    >
-                </li>
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link
-                        {page.url.pathname === resolve('/download')
-                            ? 'active'
-                            : ''}"
-                        href={resolve("/download")}
-                        onclick={collapseNavbar}>{m.nav_download()}</a
-                    >
-                </li>
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link
-                        {page.url.pathname === resolve('/compatibility')
-                            ? 'active'
-                            : ''}"
-                        href={resolve("/compatibility")}
-                        onclick={collapseNavbar}>{m.nav_compatibility()}</a
-                    >
-                </li>
-                <VerticalSeparator />
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link"
-                        target="_blank"
-                        href="https://discord.gg/6aGwQzh"
-                        onclick={collapseNavbar}>Discord</a
-                    >
-                </li>
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link"
-                        target="_blank"
-                        href="https://github.com/Vita3K"
-                        onclick={collapseNavbar}>GitHub</a
-                    >
-                </li>
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link"
-                        target="_blank"
-                        href="https://crowdin.vita3k.org"
-                        onclick={collapseNavbar}>{m.nav_translate()}</a
-                    >
-                </li>
-                <li class="nav-item d-flex align-items-center">
-                    <a
-                        class="nav-link"
-                        target="_blank"
-                        href="https://ko-fi.com/vita3k"
-                        onclick={collapseNavbar}>{m.nav_donate()}</a
-                    >
-                </li>
-                <VerticalSeparator />
+        <div class="site-nav__menu" id="navbarResponsive">
+            <!-- eslint-disable svelte/no-navigation-without-resolve -->
+            <ul class="site-nav__links">
+                {#each siteLinks as link (link.href)}
+                    <li>
+                        <a
+                            href={link.href}
+                            aria-current={isCurrent(link.href) ? "page" : undefined}
+                            onclick={collapseNavbar}>{link.label()}</a
+                        >
+                    </li>
+                {/each}
+            </ul>
+            <ul class="site-nav__links site-nav__links--out">
+                {#each externalLinks as link (link.href)}
+                    <li>
+                        <a
+                            href={link.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            onclick={collapseNavbar}>{link.label()}</a
+                        >
+                    </li>
+                {/each}
+            </ul>
+            <!-- eslint-enable svelte/no-navigation-without-resolve -->
+            <div class="site-nav__lang">
                 <select value={currentSelectValue} onchange={handleLocaleSelect}>
                     {#each locales as locale (locale)}
                         <option value={locale}>
@@ -302,8 +282,9 @@
                         </option>
                     {/if}
                 </select>
-                <div id="google_translate_element" class="d-none"></div>
-            </ul>
+                <Icon name="chevron" />
+            </div>
+            <div id="google_translate_element" class="d-none"></div>
         </div>
-    </div>
-</nav>
+    </nav>
+</header>

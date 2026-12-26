@@ -1,0 +1,38 @@
+// The balls of the PS Vita home screen as matte, frosted glass. They stand on the home page, in the
+// FAQ and on the download page, and all of them get their glass from here.
+
+@mixin frosted-glass($color) {
+    background: linear-gradient(
+        165deg,
+        color-mix(in srgb, #{$color} 80%, transparent),
+        color-mix(in srgb, #{$color} 46%, transparent)
+    );
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+}
+
+// A hairline that is brighter where the light comes from.
+@mixin glass-rim {
+    padding: 1px;
+    border-radius: 50%;
+    background: linear-gradient(165deg, rgba($white, 0.5), rgba($white, 0.08) 55%, rgba($white, 0.2));
+    mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+}
+
+.glass-ball {
+    @include frosted-glass(var(--color));
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        @include glass-rim;
+    }
+}

@@ -11,6 +11,11 @@
     border-radius: 4px;
 }
 
+// Tabbing backwards scrolls to the top edge of the window, which the fixed navbar covers.
+:is(a, button, input, select, summary) {
+    scroll-margin-top: calc(var(--nav-height) + 8px);
+}
+
 body,
 html {
     width: 100%;
@@ -42,18 +47,19 @@ body {
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     font-feature-settings: "cv11", "ss03", "liga", "calt";
-    // Break Japanese between phrases instead of in the middle of a word.
+    // Break Japanese titles and labels between phrases instead of in the middle of a word.
     word-break: auto-phrase;
+}
+
+// Running text fills its lines.
+p {
+    word-break: normal;
 }
 
 hr {
     max-width: 50px;
     border-width: 3px;
     border-color: $primary;
-}
-
-hr.light {
-    border-color: $white;
 }
 
 a {
@@ -93,32 +99,12 @@ samp {
     @include mono-font;
 }
 
-.bg-primary {
-    background-color: $primary !important;
-}
-
-.bg-dark {
-    background-color: $gray-900 !important;
-}
-
-.text-faded {
-    color: fade-out($white, .3);
-}
-
 section {
     padding: 8rem 0;
 }
 
 .page-route {
-    padding-top: clamp(5rem, 8vw, 5.75rem) !important;
-}
-
-.page-route--intro-only {
-    padding-bottom: clamp(1.25rem, 2.8vw, 2rem) !important;
-}
-
-.section-heading {
-    margin-top: 0;
+    padding-top: calc(var(--nav-height) + clamp(1.75rem, 3.5vw, 3rem)) !important;
 }
 
 #footer {

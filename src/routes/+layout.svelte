@@ -1,10 +1,14 @@
 <script lang="ts">
     import { browser } from "$app/env";
-    import { afterNavigate } from "$app/navigation";
+    import { afterNavigate, onNavigate } from "$app/navigation";
     import type { Path } from "$app/types";
     import { asset, resolve } from "$app/paths";
     import { page } from "$app/state";
-    import { getLocale, locales, localizeHref } from "#lib/paraglide/runtime.js";
+    import {
+        getLocale,
+        locales,
+        localizeHref,
+    } from "#lib/paraglide/runtime.js";
     import { m } from "#lib/paraglide/messages.js";
     import favicon from "#lib/assets/favicon.ico";
 
@@ -26,6 +30,36 @@
 
         document.documentElement.lang = locale === "pirate" ? "en" : locale;
     }
+
+    // One page steps back and the next one comes up, see _page.scss.
+    onNavigate((navigation) => {
+        if (navigation.from?.url.pathname !== navigation.to?.url.pathname) {
+            // The new page is where it should be at once. Only links within a page glide.
+            document.documentElement.style.scrollBehavior = "auto";
+            navigation.complete
+                .catch(() => {})
+                .finally(() => (document.documentElement.style.scrollBehavior = ""));
+        }
+
+        if (
+            !document.startViewTransition ||
+            navigation.from?.url.pathname === navigation.to?.url.pathname ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+            return;
+        }
+
+        return new Promise<void>((proceed) => {
+            const transition = document.startViewTransition(async () => {
+                proceed();
+                await navigation.complete.catch(() => {});
+            });
+
+            // Another click before it has ended skips it, which is no error.
+            transition.ready.catch(() => {});
+            transition.finished.catch(() => {});
+        });
+    });
 
     afterNavigate(({ type, to }) => {
         // Going back returns to where the reader was, and a link to a question to that question. On
@@ -50,7 +84,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap"
         rel="stylesheet"
         type="text/css"
     />

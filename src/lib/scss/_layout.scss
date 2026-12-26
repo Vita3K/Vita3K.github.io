@@ -1,0 +1,42 @@
+// The page grid the navbar, the home page and the footer line up on: 12 columns between
+// two shared margins, with headings starting in column 1 and what they introduce in column 5.
+
+// The breakpoints are in em so that they grow with the reader's own text size: the type is set
+// in rem, and larger text needs the narrower layout sooner.
+
+// Below this the headings sit on top of their section, and the navbar folds into a menu. 1240px
+$compact: 77.49875em;
+// Below this the type steps down once more and lists take the full width. 861px
+$single: 53.81125em;
+// Below this everything is a single column, buttons included. 720px
+$phone: 44.99875em;
+// From here on the type steps up. 1700px
+$wide: 106.25em;
+
+:root {
+    --page-margin: clamp(20px, 5vw, 72px);
+    --page-gutter: 24px;
+    --nav-height: 72px;
+
+    @media (max-width: $compact) {
+        --nav-height: 64px;
+    }
+}
+
+.site-wrap {
+    // 1520px, or more with larger text
+    width: min(100% - 2 * var(--page-margin), 95rem);
+    margin-inline: auto;
+}
+
+.site-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+}
+
+.icon {
+    flex: none;
+    width: 1.25em;
+    height: 1.25em;
+}

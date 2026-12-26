@@ -1,19 +1,19 @@
 #footer {
-    padding: clamp(3.5rem, 6vw, 5rem) 0 clamp(2.25rem, 4vw, 3.25rem);
+    padding: 88px 0 72px;
     background-color: $bg-color;
-    border-top: 1px solid rgba($white, 0.08);
-}
-
-.footer-shell {
-    display: grid;
-    gap: 2.5rem;
-    align-items: start;
+    border-top: 1px solid rgba($white, 0.14);
+    overflow-wrap: anywhere;
+    // The browser would hold on to it when a list above it grows, and take the reader along.
+    overflow-anchor: none;
 }
 
 .footer-brand {
     display: grid;
+    grid-column: 1 / span 4;
     gap: 1.25rem;
-    max-width: 34rem;
+    align-content: start;
+    max-width: 24rem;
+    font-size: 0.9375rem;
 }
 
 .footer-home {
@@ -30,14 +30,14 @@
 
 .footer-logo {
     flex: 0 0 auto;
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     filter: drop-shadow(0 0.75rem 1.4rem rgba($black, 0.35));
 }
 
 .footer-brand h2 {
     margin: 0;
-    font-size: clamp(1.8rem, 3vw, 2.25rem);
+    font-size: 1.625rem;
 }
 
 .footer-copy,
@@ -53,9 +53,10 @@
 
 .footer-links-grid {
     display: grid;
-    font-size: 0.94rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.75rem 2rem;
+    grid-column: 5 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2.25rem var(--page-gutter);
+    font-size: 0.9375rem;
 
     a {
         color: rgba($white, 0.88);
@@ -64,11 +65,11 @@
 }
 
 .footer-section h3 {
-    margin: 0 0 0.85rem;
-    font-size: 0.8rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    margin: 0 0 0.9rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.4;
     color: rgba($white, 0.58);
 }
 
@@ -77,7 +78,7 @@
     padding: 0;
     list-style: none;
     display: grid;
-    gap: 0.3rem;
+    gap: 0.65rem;
 }
 
 .footer-link {
@@ -88,6 +89,8 @@
     max-width: 100%;
     padding-bottom: 0.16rem;
     color: rgba($white, 0.9);
+    // A label that wraps stays closer together than two links do.
+    line-height: 1.35;
     text-decoration: none;
     transition: color 180ms ease;
 
@@ -116,25 +119,23 @@
     }
 }
 
-@media (min-width: 992px) {
-    .footer-shell {
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-        gap: 3rem;
+@media (max-width: $compact) {
+    .footer-brand,
+    .footer-links-grid {
+        grid-column: 1 / -1;
+    }
+
+    .footer-links-grid {
+        margin-top: 48px;
+    }
+}
+
+@media (max-width: $single) {
+    #footer {
+        padding: 56px 0 48px;
     }
 
     .footer-links-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1.75rem 2.5rem;
-        padding-top: 0.4rem;
-    }
-}
-
-@media (max-width: 575.98px) {
-    .footer-links-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .footer-home {
-        align-items: flex-start;
     }
 }

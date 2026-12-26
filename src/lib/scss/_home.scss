@@ -2,183 +2,337 @@
 
 $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-.home-section {
-    position: relative;
-    padding: clamp(5rem, 10vw, 8rem) 0;
-    overflow: hidden;
-}
+.home {
+    --head-size: clamp(2.375rem, 3.1vw, 2.75rem);
+    --section-space: 120px;
 
-.home-narrow {
-    max-width: 44rem;
-    margin: 0 auto;
+    // The dots run along its whole length.
+    position: relative;
+
+    // A sliver of air between Japanese or Chinese and Latin letters.
+    text-autospace: normal;
+
+    .site-wrap {
+        container-type: inline-size;
+    }
+
+    // Links to a section stop below the fixed navbar.
+    section[id] {
+        scroll-margin-top: var(--nav-height);
+    }
+
+    @media (min-width: $wide) {
+        --head-size: 3rem;
+    }
+
+    @media (max-width: $compact) {
+        --head-size: 2.25rem;
+        --section-space: 96px;
+    }
+
+    @media (max-width: $single) {
+        --head-size: 1.75rem;
+        --section-space: 68px;
+    }
 }
 
 .home-heading {
-    margin: 0;
-    font-size: clamp(2rem, 4vw, 2.75rem);
+    grid-column: 1 / span 4;
+    // Takes out the space above the letters, so they start level with column 5.
+    margin: -0.12em 0 0;
+    font-size: var(--head-size);
     font-weight: 800;
-    letter-spacing: -0.03em;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
     text-wrap: balance;
+    overflow-wrap: break-word;
+
+    &:lang(ja),
+    &:lang(zh) {
+        line-height: 1.22;
+        letter-spacing: -0.01em;
+        font-feature-settings: "palt";
+        text-autospace: no-autospace;
+    }
 }
 
-.home-section hr {
-    margin: 1.5rem auto;
+.home-body {
+    grid-column: 5 / -1;
+}
+
+.home-copy {
+    grid-column: 1 / span 4;
+
+    p {
+        max-width: 26em;
+        margin: 22px 0 0;
+        font-size: 1rem;
+        line-height: 1.7;
+        text-wrap: pretty;
+    }
+
+    .btn {
+        margin-top: 32px;
+    }
+}
+
+.home-hero__lead,
+.home-lead {
+    word-break: auto-phrase;
+}
+
+.home-lead {
+    margin: -0.25em 0 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.42;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+
+    &:lang(ja),
+    &:lang(zh) {
+        line-height: 1.5;
+        letter-spacing: -0.01em;
+    }
+}
+
+@media (min-width: $wide) {
+    .home-lead {
+        font-size: 2rem;
+    }
+
+    .home-copy p {
+        font-size: 1.0625rem;
+    }
+
+    .home .btn-xl {
+        min-height: 56px;
+        padding-inline: 2rem;
+        font-size: 1.125rem;
+    }
+}
+
+@media (max-width: $compact) {
+    .home-heading,
+    .home-body,
+    .home-copy {
+        grid-column: 1 / -1;
+    }
+
+    .home-body {
+        margin-top: 40px;
+    }
+
+    .home-copy p {
+        max-width: 40em;
+    }
+
+    .home-lead {
+        font-size: 1.5rem;
+    }
+}
+
+@media (max-width: $single) {
+    .home-heading {
+        margin-top: 0;
+    }
+
+    .home-body {
+        margin-top: 22px;
+    }
+
+    .home-lead {
+        margin-top: 0;
+        font-size: 1.125rem;
+        line-height: 1.55;
+
+        &:lang(ja),
+        &:lang(zh) {
+            line-height: 1.65;
+        }
+    }
+
+    .home-copy {
+        p {
+            margin-top: 16px;
+            font-size: 1rem;
+        }
+
+        .btn {
+            margin-top: 28px;
+        }
+    }
+}
+
+@media (max-width: $phone) {
+    .home .btn {
+        width: 100%;
+    }
 }
 
 // Hero
 
 .home-hero {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 100svh;
-    padding: 7rem 0 6rem;
+    padding-top: calc(var(--nav-height) + 1px);
     overflow: hidden;
-    background-color: $bg-color;
+    color: $white;
     isolation: isolate;
-}
 
-.home-hero__backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-        radial-gradient(ellipse 60% 55% at 78% 50%, rgba($primary, 0.16), transparent 70%),
-        radial-gradient(ellipse 50% 60% at 0% 100%, rgba($primary, 0.12), transparent 70%);
-
-    // A faint dot grid, like the Vita's own LiveArea backgrounds, fading out at the edges.
-    &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background-image: radial-gradient(rgba($white, 0.09) 1px, transparent 1px);
-        background-size: 28px 28px;
-        mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 20%, transparent 75%);
-    }
+    // Night over the waves: the wallpaper of the console, in the colours of the site.
+    background: linear-gradient(180deg, #0f0b12 0%, #1a0d18 36%, #2b0f1e 70%, #451322 100%);
 }
 
 .home-hero__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    // Fills the window, but never grows much taller than what is in it.
     align-items: center;
-    gap: clamp(2rem, 5vw, 5rem);
+    min-height: min(calc(100svh - var(--nav-height) - 1px), 900px, 66cqw);
+    padding-block: 40px;
 }
 
 .home-hero__copy {
-    animation: hero-rise 1s $ease-out both;
+    // The wordmark, the sentence and the buttons all end on this edge. It stops at what it is in
+    // a 1520px column, which is only ever wider for readers with larger text.
+    --lock: min(
+        calc((100cqw - 11 * var(--page-gutter)) / 12 * 4.5 + 4 * var(--page-gutter)),
+        567px
+    );
+
+    grid-area: 1 / 1 / auto / span 6;
+    position: relative;
+    z-index: 1;
+
+    > * {
+        animation: hero-rise 0.9s $ease-out backwards;
+    }
+
+    @for $i from 2 through 5 {
+        > :nth-child(#{$i}) {
+            animation-delay: #{($i - 1) * 90}ms;
+        }
+    }
 }
 
 .home-hero__logo {
-    width: clamp(4rem, 7vw, 5.5rem);
+    display: block;
+    width: calc(var(--lock) * 0.19);
     height: auto;
-    margin-bottom: 1.5rem;
-    filter: drop-shadow(0 1rem 2rem rgba($primary, 0.35));
 }
 
 .home-hero__title {
-    margin: 0;
-    font-size: clamp(3.75rem, 11vw, 8rem);
-    font-weight: 800;
-    letter-spacing: -0.055em;
-    line-height: 0.92;
-    background: linear-gradient(100deg, $white 30%, #ffd1a6 65%, $primary 100%);
+    width: fit-content;
+    margin: calc(var(--lock) * 0.037) 0 0;
+    // Room for the round letters and the foot of the K, which the clipped gradient cuts otherwise.
+    padding: 0.05em 0.05em 0.05em 0;
+    // Wider than the word, so that the warm end can wander in from the right and back.
+    background: linear-gradient(97deg, $white 32%, #ffe9d8 45%, #ffc9a3 64%, #ff9a73 100%) 0 0 / 160% 100%;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+    font-size: calc(var(--lock) * 0.3195);
+    font-weight: 800;
+    font-optical-sizing: none;
+    font-variation-settings: "opsz" 32;
+    line-height: 0.74;
+    letter-spacing: -0.032em;
+    white-space: nowrap;
+
+    .home-hero__copy > & {
+        animation:
+            hero-rise 0.9s $ease-out 90ms backwards,
+            hero-warmth 8s ease-in-out 1s infinite alternate;
+    }
 }
 
 .home-hero__lead {
-    max-width: 30rem;
-    margin: 1.5rem 0 0;
-    color: rgba($white, 0.72);
-    font-size: clamp(1.1rem, 1.6vw, 1.35rem);
-    line-height: 1.55;
-    text-wrap: pretty;
+    // A touch wider than the lock, so that rounding never breaks a line that fits it.
+    width: calc(var(--lock) * 1.02);
+    margin: calc(var(--lock) * 0.058) 0 0;
+    color: rgba($white, 0.86);
+    font-size: calc(var(--lock) * 0.0447);
+    font-weight: 500;
+    line-height: 1.5;
+    text-wrap: balance;
+
+    // The full stop only fills the left half of its box, so the line runs past the edge by that.
+    &:lang(ja) {
+        width: calc(var(--lock) * 1.06);
+        font-size: calc(var(--lock) * 0.0459);
+    }
 }
 
 .home-hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.85rem;
-    margin-top: 2.25rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: var(--lock);
+    margin-top: calc(var(--lock) * 0.068);
+
+    .btn-xl.btn {
+        padding-inline: 12px;
+    }
 }
 
 .home-hero__platforms {
     display: flex;
+    width: max-content;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    margin: 2.25rem 0 0;
+    gap: 8px min(30px, calc(var(--lock) * 0.05));
+    margin: calc(var(--lock) * 0.056) 0 0;
     padding: 0;
     list-style: none;
-    color: rgba($white, 0.5);
-    font-size: 0.9rem;
+    color: rgba($white, 0.66);
+    font-size: 0.875rem;
     font-weight: 600;
+    line-height: 20px;
 
     li {
-        display: inline-flex;
+        display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 9px;
     }
 
-    i {
-        font-size: 1.05rem;
+    svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+    }
+
+    @media (min-width: $wide) {
+        font-size: 0.9375rem;
     }
 }
 
-.home-hero__art {
-    max-width: 30rem;
-    margin-left: auto;
-    width: 100%;
-    animation: hero-fade 1.6s 0.2s $ease-out both;
+.home-hero__screen {
+    grid-area: 1 / 6 / auto / -1;
+    position: relative;
+    z-index: 1;
+    margin-left: 24px;
 }
 
-.home-hero__scroll {
+.home-hero__more {
     position: absolute;
-    left: 50%;
-    bottom: 1.75rem;
-    display: flex;
-    flex-direction: column;
+    bottom: 28px;
+    display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
-    translate: -50% 0;
-    color: rgba($white, 0.45);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    gap: 9px;
+    color: rgba($white, 0.58);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 20px;
+    letter-spacing: 0.03em;
     text-decoration: none;
-    transition:
-        opacity 0.4s ease,
-        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-        visibility 0.4s,
-        color 0.2s;
 
     &:hover {
         color: $white;
     }
-}
 
-// Only a hint for someone who has not started scrolling yet.
-.home-hero__scroll--hidden {
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(0.75rem);
-}
-
-.home-hero__scroll-line {
-    position: relative;
-    width: 1px;
-    height: 2.5rem;
-    overflow: hidden;
-    background: rgba($white, 0.15);
-
-    &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: $primary;
-        animation: scroll-cue 2.2s $ease-out infinite;
+    .icon {
+        width: 15px;
+        height: 15px;
+        stroke-width: 2.9;
+        animation: hint-bob 2.2s ease-in-out infinite;
     }
 }
 
@@ -189,190 +343,431 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
 }
 
-@keyframes hero-fade {
-    from {
-        opacity: 0;
-        transform: scale(0.94);
+@keyframes hero-warmth {
+    to {
+        background-position: 100% 0;
     }
 }
 
-@keyframes scroll-cue {
-    0% {
-        transform: translateY(-100%);
-    }
-
-    60%,
+@keyframes hint-bob {
+    0%,
     100% {
-        transform: translateY(100%);
+        transform: translateY(-2px);
+    }
+
+    50% {
+        transform: translateY(4px);
     }
 }
 
-@media (max-width: 767.98px) {
-    .home-hero {
-        min-height: auto;
-        padding: 7.5rem 0 6.5rem;
-        text-align: center;
+// Too short for the copy and the hint below it. The copy grows with the width of the window.
+@media (max-height: 800px), (min-width: 1500px) and (max-height: 870px) {
+    .home-hero__more {
+        display: none;
+    }
+}
+
+@media (max-width: $compact) {
+    .home-hero__platforms {
+        font-size: 0.8125rem;
+    }
+}
+
+// The wordmark takes some of the room of the symbols, and the buttons go below each other. 1050px
+@media (max-width: 65.62375em) {
+    .home-hero__grid {
+        min-height: 0;
+        padding-block: 48px 72px;
+    }
+
+    .home-hero__copy {
+        --lock: 64cqw;
+
+        grid-column: 1 / -1;
+    }
+
+    .home-hero__screen {
+        grid-area: 2 / 1 / auto / -1;
+        margin: 56px 0 0;
+    }
+
+    .home-hero__more {
+        display: none;
+    }
+}
+
+@media (max-width: $phone) {
+    // The lights pass right behind them here.
+    .home-hero__platforms {
+        color: rgba($white, 0.84);
     }
 
     .home-hero__grid {
+        position: relative;
+        display: block;
+        min-height: 0;
+        padding-block: 28px 40px;
+    }
+
+    .home-hero__copy {
+        --lock: 82cqw;
+    }
+
+    .home-hero__logo {
+        width: 72px;
+    }
+
+    .home-hero__title {
+        margin-top: 19px;
+    }
+
+    .home-hero__lead,
+    .home-hero__lead:lang(ja) {
+        width: auto;
+        margin-top: 23px;
+        font-size: clamp(1.125rem, 5.1cqw, 1.5rem);
+    }
+
+    .home-hero__actions {
         grid-template-columns: 1fr;
+        gap: 12px;
+        width: 100%;
+        margin-top: 26px;
     }
 
-    .home-hero__lead {
-        margin-inline: auto;
-    }
-
-    .home-hero__actions,
     .home-hero__platforms {
-        justify-content: center;
+        justify-content: space-between;
+        width: auto;
+        gap: 8px;
+        margin-top: 28px;
+
+        li {
+            gap: 6px;
+        }
+
+        svg {
+            width: 16px;
+            height: 16px;
+        }
     }
 
-    .home-hero__scroll {
-        display: none;
-    }
-
-    // The symbols become a quiet backdrop behind the copy instead of a column of their own.
-    .home-hero__art {
-        position: absolute;
-        top: 4rem;
-        right: -4rem;
-        width: 16rem;
-        opacity: 0.35;
-        z-index: -1;
+    .home-hero__screen {
+        margin-top: 52px;
     }
 }
 
 // About
 
 .home-about {
-    background-image: linear-gradient(160deg, lighten($primary, 4%), darken($primary, 6%));
+    padding: 88px 0;
+    background: $primary;
+    color: $white;
+
+    :focus-visible {
+        outline-color: $bg-color;
+    }
 }
 
-.home-about__watermark {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
+.home-about__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    margin-top: 44px;
+    padding-top: 32px;
+    border-top: 1px solid rgba($bg-color, 0.28);
 
-    span {
-        position: absolute;
-        color: rgba($white, 0.08);
-        font-size: clamp(8rem, 18vw, 16rem);
-        font-weight: 300;
-        line-height: 1;
+    p {
+        margin: 0;
+        color: $bg-color;
+        font-weight: 500;
+        text-wrap: pretty;
+
+        @media (min-width: $wide) {
+            font-size: 1rem;
+        }
     }
 
-    span:nth-child(1) { top: -2rem; left: 4%; rotate: -12deg; }
-    span:nth-child(2) { bottom: -4rem; left: 22%; }
-    span:nth-child(3) { top: 8%; right: 6%; rotate: 10deg; }
-    span:nth-child(4) { bottom: -3rem; right: 26%; rotate: -6deg; }
+    .btn {
+        flex: none;
+    }
 }
 
-.home-about__lead {
-    margin: 0 auto;
-    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
-    line-height: 1.6;
-    text-wrap: pretty;
+@media (max-width: $single) {
+    .home-about {
+        padding-block: 64px;
+    }
+
+    .home-about__foot {
+        margin-top: 24px;
+        padding-top: 24px;
+
+        p {
+            font-size: 0.875rem;
+        }
+    }
 }
 
-.home-about__notice {
-    margin: 1.25rem auto 2.25rem;
-    color: rgba($white, 0.8);
-    font-size: 0.95rem;
+@media (max-width: $phone) {
+    .home-about__foot {
+        display: block;
+
+        .btn {
+            margin-top: 24px;
+        }
+    }
 }
 
 // Latest posts
 
-.home-blog {
-    background: linear-gradient(180deg, $gray-900, $bg-color) !important;
+.home-news {
+    padding: 88px 0 104px;
+    background: $bg-color;
+    color: $white;
+
+    .home-copy p {
+        color: rgba($white, 0.74);
+    }
+}
+
+.home-posts {
+    margin-bottom: 0;
+    padding: 0;
+    border-top: 1px solid rgba($white, 0.14);
+    list-style: none;
+
+    li {
+        border-bottom: 1px solid rgba($white, 0.14);
+    }
+
+    a {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 32px;
+        padding-block: 28px 32px;
+        color: $white;
+        text-decoration: none;
+
+        &:hover {
+            color: #ff8b6f;
+
+            .icon {
+                transform: translateX(6px);
+            }
+        }
+    }
+
+    h3 {
+        margin: 8px 0 0;
+        font-size: 1.375rem;
+        line-height: 1.25;
+        text-wrap: balance;
+    }
+
+    .icon {
+        grid-area: 1 / 2 / span 2;
+        width: 26px;
+        height: 26px;
+        color: $primary;
+        transition: transform 0.35s $ease-out;
+    }
+
+    li:first-child {
+        a {
+            padding-block: 32px 38px;
+        }
+
+        h3 {
+            font-size: 1.875rem;
+            line-height: 1.2;
+            letter-spacing: -0.03em;
+        }
+    }
+}
+
+.home-posts__meta {
+    display: flex;
+    gap: 18px;
+    margin: 0;
+    color: rgba($white, 0.74);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+@media (min-width: $wide) {
+    .home-posts {
+        h3 {
+            font-size: 1.5rem;
+        }
+
+        li:first-child h3 {
+            font-size: 2.125rem;
+        }
+    }
+
+    .home-posts__meta {
+        font-size: 0.9375rem;
+    }
+}
+
+@media (max-width: $compact) {
+    .home-posts {
+        h3 {
+            font-size: 1.25rem;
+        }
+
+        li:first-child h3 {
+            font-size: 1.625rem;
+        }
+    }
+}
+
+@media (max-width: $single) {
+    .home-news {
+        padding: 68px 0 72px;
+    }
+
+    .home-news .home-posts {
+        margin-top: 40px;
+
+        a,
+        li:first-child a {
+            column-gap: 16px;
+            padding-block: 22px 24px;
+        }
+
+        h3,
+        li:first-child h3 {
+            font-size: 1.1875rem;
+            line-height: 1.25;
+            letter-spacing: -0.022em;
+            text-wrap: pretty;
+        }
+
+        .icon {
+            width: 22px;
+            height: 22px;
+        }
+    }
+}
+
+// White sections
+
+.home-light {
+    padding: var(--section-space) 0;
+    background: $white;
+    color: $bg-color;
+
+    .home-copy p {
+        color: #4a4a4a;
+    }
+
+    b {
+        color: $bg-color;
+        font-weight: 700;
+    }
+
+    p a {
+        color: $bg-color;
+        font-weight: 600;
+        text-decoration: underline $primary 2px;
+        text-underline-offset: 5px;
+
+        &:hover {
+            text-decoration-thickness: 3px;
+        }
+    }
+
+    .home-lead a {
+        font-weight: inherit;
+        text-decoration-thickness: 3px;
+        text-underline-offset: 7px;
+    }
 }
 
 // Compatibility
 
-.home-compat__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(2.5rem, 6vw, 5rem);
-}
-
-.home-compat__copy {
-    p {
-        margin: 0 0 2rem;
-        color: $gray-700;
-        font-size: 1.1rem;
-    }
-}
-
-hr.home-compat__rule {
-    margin: 1.5rem 0;
-}
-
 .compat-card {
-    padding: clamp(1.5rem, 3vw, 2.25rem);
-    border-radius: 1.5rem;
+    position: relative;
+    padding: 32px 36px;
+    border-radius: 24px;
     background: $bg-color;
     color: $white;
-    box-shadow:
-        0 1.5rem 3rem -1rem rgba($black, 0.35),
-        0 0 0 1px rgba($black, 0.04);
+    overflow: hidden;
 }
 
-.compat-card__headline {
+.compat-card__top {
     display: flex;
-    align-items: baseline;
     flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-}
-
-.compat-card__figure {
-    font-size: clamp(3rem, 6vw, 4.25rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-
-    small {
-        margin-left: 0.1em;
-        color: rgba($white, 0.5);
-        font-size: 0.5em;
-    }
-}
-
-.compat-card__skeleton {
-    display: inline-block;
-    width: 3.5em;
-    height: 0.8em;
-    border-radius: 0.5rem;
-    background: rgba($white, 0.08);
-    animation: skeleton-pulse 1.4s ease-in-out infinite;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+    font-size: 1rem;
+    line-height: 1.4;
 }
 
 .compat-card__label {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    color: rgba($white, 0.7);
+    gap: 10px;
     font-weight: 600;
 }
 
+.compat-card__total {
+    color: rgba($white, 0.74);
+}
+
+.compat-card__figure {
+    margin: 40px 0 0 -0.035em;
+    font-size: 9.5rem;
+    font-weight: 800;
+    line-height: 0.74;
+    letter-spacing: -0.022em;
+    white-space: nowrap;
+
+    // Keeps the percent sign from trembling.
+    &--counting {
+        font-variant-numeric: tabular-nums;
+    }
+
+    small {
+        margin-left: 0.08em;
+        color: rgba($white, 0.58);
+        font-size: 0.5em;
+        letter-spacing: 0;
+    }
+}
+
+.compat-card__skeleton {
+    display: inline-block;
+    width: 2.4em;
+    height: 0.72em;
+    margin-left: 0.035em;
+    border-radius: 0.08em;
+    background: rgba($white, 0.08);
+    vertical-align: baseline;
+    animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
 .status-dot {
-    flex: 0 0 auto;
-    width: 0.65rem;
-    height: 0.65rem;
+    flex: none;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
 }
 
 .compat-card__bar {
     display: flex;
-    gap: 3px;
-    height: 0.85rem;
-    margin: 1.5rem 0;
+    gap: 2px;
+    height: 16px;
+    margin-top: 44px;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: 4px;
+    clip-path: inset(0 calc((1 - var(--shown, 1)) * 100%) 0 0 round 4px);
 
     span {
         min-width: 3px;
-        transition: flex-grow 1.2s $ease-out;
     }
 }
 
@@ -380,45 +775,51 @@ hr.home-compat__rule {
     opacity: 0.25;
 }
 
-// Two lists read top to bottom, left column first.
+// The numbers are fetched by a script. Without one the card would never fill.
+@media (scripting: none) {
+    .compat-card {
+        display: none;
+    }
+}
+
+// One column per status. A language with long names breaks them over two lines rather than
+// sending the last status to a row of its own, and the numbers still share a line.
 .compat-card__legend {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 0.6rem 1.5rem;
-    font-size: 0.9rem;
-
-    ul {
-        display: grid;
-        gap: 0.6rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    justify-content: space-between;
+    gap: 2px 14px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
 
     li {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
+        display: grid;
+        grid-row: 1 / span 2;
+        grid-template-rows: subgrid;
+        grid-template-columns: auto auto;
+        justify-content: start;
+        column-gap: 8px;
+    }
+
+    .status-dot {
+        margin-top: 0.3rem;
     }
 }
 
 .compat-card__legend-name {
-    color: rgba($white, 0.72);
+    color: rgba($white, 0.74);
+    font-size: 0.8125rem;
+    line-height: 1.4;
 }
 
 .compat-card__legend-value {
-    margin-left: auto;
+    grid-column: 1 / -1;
+    font-size: 1rem;
     font-weight: 700;
+    line-height: 1.5;
     font-variant-numeric: tabular-nums;
-}
-
-.compat-card__total {
-    margin: 1.5rem 0 0;
-    padding-top: 1.25rem;
-    border-top: 1px solid rgba($white, 0.08);
-    color: rgba($white, 0.5);
-    font-size: 0.85rem;
 }
 
 @keyframes skeleton-pulse {
@@ -427,47 +828,146 @@ hr.home-compat__rule {
     }
 }
 
-@media (max-width: 991.98px) {
-    .home-compat__grid {
-        grid-template-columns: 1fr;
-        text-align: center;
-    }
-
-    hr.home-compat__rule {
-        margin-inline: auto;
-    }
-
+@media (min-width: $wide) {
     .compat-card {
-        text-align: left;
+        padding: 48px 52px;
+    }
+
+    .compat-card__figure {
+        font-size: 11rem;
+    }
+
+    .compat-card__legend-name {
+        font-size: 0.9375rem;
+    }
+
+    .compat-card__legend-value {
+        font-size: 1.125rem;
     }
 }
 
-@media (max-width: 420px) {
+// All seven statuses still fit in one row on a small laptop.
+@media (max-width: 87.49875em) {
+    .compat-card {
+        padding-inline: 36px;
+    }
+
+    .compat-card__legend-name {
+        font-size: 0.8125rem;
+    }
+}
+
+@media (max-width: $compact) {
+    .compat-card {
+        padding: 32px;
+    }
+
+    .compat-card__figure {
+        font-size: 7.5rem;
+    }
+
+    .compat-card__legend-value {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: $single) {
+    .compat-card.home-body {
+        margin-top: 40px;
+        padding: 26px 24px 14px;
+        border-radius: 20px;
+    }
+
+    .compat-card__top {
+        font-size: 0.9375rem;
+    }
+
+    .compat-card__figure {
+        margin-top: 30px;
+        font-size: min(22cqw, 7.5rem);
+    }
+
+    .compat-card__bar {
+        height: 14px;
+        margin-top: 30px;
+    }
+
     .compat-card__legend {
-        grid-template-columns: 1fr;
+        display: block;
+        margin-top: 12px;
+
+        .status-dot {
+            margin-top: 0;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 44px;
+            border-bottom: 1px solid rgba($white, 0.1);
+
+            &:last-child {
+                border-bottom: 0;
+            }
+        }
+    }
+
+    .compat-card__legend-name {
+        font-size: 0.9375rem;
+    }
+
+    .compat-card__legend-value {
+        margin-left: auto;
     }
 }
 
 // Showcase
 
-.home-showcase__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: $black;
+// A band of screenshots that keeps moving from right to left. It holds the row twice, so when the
+// first one has left the window the second one stands where the first one began.
+.home-showcase {
+    --tile: clamp(240px, 26vw, 600px);
+    --gap: clamp(10px, 1.1vw, 20px);
 
-    @media (max-width: 991.98px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    padding: clamp(28px, 3.4vw, 56px) 0;
+    // Nobody can scroll in it, not even the browser on its way to a tile outside.
+    overflow: clip;
+    background: $bg-color;
+}
 
-    @media (max-width: 575.98px) {
-        grid-template-columns: 1fr;
+.showcase-track {
+    display: flex;
+    width: max-content;
+    animation: showcase-slide 60s linear infinite;
+}
+
+.home-showcase--paused .showcase-track {
+    animation-play-state: paused;
+}
+
+.showcase-row {
+    display: flex;
+    gap: var(--gap);
+    margin: 0;
+    // The gap between the two rows belongs to the row, so that both are exactly half of the track.
+    padding: 0 var(--gap) 0 0;
+    list-style: none;
+}
+
+@keyframes showcase-slide {
+    to {
+        transform: translateX(-50%);
     }
 }
 
 .showcase-tile {
     position: relative;
     display: block;
+    width: var(--tile);
     overflow: hidden;
+    border-radius: 12px;
+    background: rgba($white, 0.06);
     aspect-ratio: 960 / 544;
 
     img {
@@ -475,95 +975,138 @@ hr.home-compat__rule {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition:
-            transform 0.8s $ease-out,
-            filter 0.8s $ease-out;
-    }
-
-    &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(180deg, transparent 45%, rgba($black, 0.75));
-        opacity: 0;
-        transition: opacity 0.5s $ease-out;
     }
 
     &:hover,
     &:focus-visible {
-        img {
-            transform: scale(1.06);
-        }
-
-        &::after {
-            opacity: 1;
-        }
-
         .showcase-tile__caption {
             opacity: 1;
-            transform: none;
         }
+    }
+
+    &:focus-visible {
+        outline-offset: 3px;
+        border-radius: 12px;
     }
 }
 
 .showcase-tile__caption {
     position: absolute;
-    left: 1.25rem;
-    right: 1.25rem;
-    bottom: 1rem;
-    z-index: 1;
+    inset: auto 0 0;
+    padding: 40px 16px 12px;
+    background: linear-gradient(transparent, rgba($black, 0.8));
     color: $white;
-    font-size: 1.05rem;
+    font-size: 0.9375rem;
     font-weight: 700;
+    line-height: 1.4;
     opacity: 0;
-    transform: translateY(0.75rem);
-    transition:
-        opacity 0.5s $ease-out,
-        transform 0.5s $ease-out;
+    transition: opacity 0.25s;
+}
+
+@media (hover: hover) {
+    .home-showcase:hover .showcase-track {
+        animation-play-state: paused;
+    }
 }
 
 @media (hover: none) {
-    .showcase-tile::after,
     .showcase-tile__caption {
         opacity: 1;
-        transform: none;
+        font-size: 0.8125rem;
+    }
+}
+
+// Standing still, the band is a single row to scroll through by hand.
+@media (prefers-reduced-motion: reduce) {
+    .home-showcase {
+        overflow-x: auto;
+    }
+
+    .showcase-track {
+        animation: none;
+    }
+
+    .showcase-row[aria-hidden] {
+        display: none;
     }
 }
 
 // Donate
 
-.donate-card {
-    max-width: 40rem;
-    margin: 0 auto;
-    text-align: center;
+.home-donate__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    margin-top: 44px;
+    padding-top: 32px;
+    border-top: 1px solid rgba($bg-color, 0.16);
+}
 
-    p {
-        margin: 1.25rem 0 2rem;
-        color: $gray-700;
-        font-size: 1.1rem;
+.home-donate__cup {
+    flex: none;
+    width: 112px;
+    height: auto;
+    overflow: visible;
+    fill: none;
+    stroke: $primary;
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.home-donate__heart {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: heartbeat 2.4s ease-in-out infinite;
+}
+
+#donate:not(.is-in-view) :is(.home-donate__heart, .home-donate__puff) {
+    animation-play-state: paused;
+}
+
+// Leaves the cup, fades on the way up and starts again.
+.home-donate__puff {
+    fill: $primary;
+    stroke: none;
+    opacity: 0;
+    animation: puff-rise 3.6s ease-out var(--delay) infinite;
+}
+
+@keyframes puff-rise {
+    0% {
+        opacity: 0;
+        transform: translateY(60px) scale(0.6);
+        transform-box: fill-box;
+    }
+
+    25% {
+        opacity: 0.8;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(14px, -70px) scale(1.1);
     }
 }
 
-.donate-card__icon {
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    width: 5rem;
-    height: 5rem;
-    margin-bottom: 1.5rem;
-    border-radius: 1.5rem;
-    background: rgba($primary, 0.1);
-    color: $primary;
-    font-size: 2rem;
+@media (max-width: $single) {
+    .home-donate__foot {
+        gap: 24px;
+        margin-top: 24px;
+        padding-top: 24px;
+    }
+
+    .home-donate__cup {
+        width: 68px;
+    }
 }
 
-.donate-card__heart {
-    position: absolute;
-    top: -0.4rem;
-    right: -0.4rem;
-    color: $primary;
-    font-size: 1.1rem;
-    animation: heartbeat 2.4s ease-in-out infinite;
+// The button shares a narrow row with the cup.
+@media (max-width: $phone) {
+    .home-donate__foot .btn {
+        padding-inline: 16px;
+    }
 }
 
 @keyframes heartbeat {
@@ -574,7 +1117,7 @@ hr.home-compat__rule {
     }
 
     20% {
-        transform: scale(1.25);
+        transform: scale(1.15);
     }
 }
 
@@ -645,10 +1188,12 @@ hr.home-compat__rule {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .home-hero__copy,
-    .home-hero__art,
-    .home-hero__scroll-line::after,
-    .donate-card__heart,
+    .home-hero__copy > *,
+    .home-hero__copy > .home-hero__title,
+    .home-hero__more .icon,
+    .compat-card__skeleton,
+    .home-donate__heart,
+    .home-donate__puff,
     .lightbox[open] {
         animation: none;
     }
