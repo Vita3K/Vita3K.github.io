@@ -44,6 +44,21 @@ npm run preview
 
 ---
 
+## Blog posts
+
+Posts are Markdown files in `posts/`. To compare two screenshots with a slider, put them in
+an `image-compare` block. Both pictures need the same size, and the `alt` texts become the
+labels in the corners:
+
+```html
+<div class="image-compare">
+<img src="/img/posts/2024-07-31/one_before.jpg" alt="Before" width="1920" height="1088" loading="lazy">
+<img src="/img/posts/2024-07-31/one_after.jpg" alt="After" width="1920" height="1088" loading="lazy">
+</div>
+```
+
+---
+
 ## Translations
 
 The site's strings live in `translations/<locale>/website.json` and are translated on

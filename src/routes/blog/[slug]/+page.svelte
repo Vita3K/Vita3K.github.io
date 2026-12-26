@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { imageCompare } from "#lib/actions/image-compare.js";
     import { m } from "#lib/paraglide/messages.js";
     import { sanitize } from "#lib/sanitize.js";
     import CompositeMeta from "#lib/components/CompositeMeta.svelte";
@@ -36,7 +37,7 @@
                         }))}
                     </p>
                 </header>
-                <div class="stackedit__html blog-post-body">
+                <div class="stackedit__html blog-post-body" use:imageCompare>
                     {@html post.html.body}
                 </div>
             </article>

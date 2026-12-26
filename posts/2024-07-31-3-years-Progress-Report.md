@@ -12,7 +12,7 @@ Developer [Macdu](https://github.com/Macdu) is interested in everything but the 
 
 ## Vulkan support ([#1973](https://github.com/Vita3K/Vita3K/pull/1973))
 
-The most important contribution thus far is the addition of the [Vulkan](https://en.wikipedia.org/wiki/Vulkan) API -- a cross-platform 3D graphics and computing API, to the emulator. Being able to use a more modern and widely-adapted standard has made it possible to bring back (somewhat) active support for MacOS, as well as the ability to port the emulator to Android!Vulkan is a modern graphics API that offers many advantages such as higher speeds and more precise control. However, its rigidity makes it prone to crashes (OpenGL can ignore inaccuracies and continue rendering) and it is not the default renderer, but if you have a GPU that supports Vulkan, we recommend switching to Vulkan.
+The most important contribution thus far is the addition of the [Vulkan](https://en.wikipedia.org/wiki/Vulkan) API -- a cross-platform 3D graphics and computing API, to the emulator. Being able to use a more modern and widely-adapted standard has made it possible to bring back (somewhat) active support for MacOS, as well as the ability to port the emulator to Android! Vulkan is a modern graphics API that offers many advantages such as higher speeds and more precise control. However, its rigidity makes it prone to crashes (OpenGL can ignore inaccuracies and continue rendering) and it is not the default renderer, but if you have a GPU that supports Vulkan, we recommend switching to Vulkan.
 
 ![](/img/posts/2024-07-31/image(5).webp)
 
@@ -36,9 +36,10 @@ The PS Vita has a unified memory layout, meaning that both the CPU and GPU have 
 
 "Memory mapping" is an improved way to simulate the unified memory layout of the PS Vita (there are actually multiple implementations for it available on Android, each with its upsides and downsides: native buffer, double buffer...). It results in greatly improved performances and much improved accuracy.
 
-![](/img/posts/2024-07-31/one_after.jpg)
-
-<!-- <iframe id="juxtapose-frame" frameborder="0" class="juxtapose" width="100%" src="https://cdn.knightlab.com/libs/juxtapose/latest/embed/index.html?uid=cfe50540-4d35-11ef-9396-d93975fe8866"></iframe> -->
+<div class="image-compare">
+<img src="/img/posts/2024-07-31/one_before.jpg" alt="Before" width="1920" height="1088" loading="lazy">
+<img src="/img/posts/2024-07-31/one_after.jpg" alt="After" width="1920" height="1088" loading="lazy">
+</div>
 
 **Ingame scene from One Piece: Burning Blood; If everyone had the power of clear-clear fruit, it wouldn't be interesting.**
 
@@ -48,15 +49,17 @@ The PS Vita GPU is what is called a tiled renderer. This differs significantly f
 
 Framebuffer fetch is not something that is cost-free for immediate renderers and can be really hard to simulate without the right tools. One of the (only) tool to do so is called Shader Interlock.  Shader Interlock is available on most modern GPUs (except AMD GPUs on Windows so far because AMD developers [don't want to implement it...](https://github.com/GPUOpen-Drivers/AMDVLK/issues/108#issuecomment-524159358)). Implementing it on the Vulkan renderer (it was already implemented on the OpenGL renderer) fixes many transparency and overlapping issues like boxing graphics.
 
-![](/img/posts/2024-07-31/mortal_after.jpg)
-
-<!-- <iframe id="juxtapose-frame" frameborder="0" class="juxtapose" width="100%" src="https://cdn.knightlab.com/libs/juxtapose/latest/embed/index.html?uid=4557c9fc-4d36-11ef-9396-d93975fe8866"></iframe> -->
+<div class="image-compare">
+<img src="/img/posts/2024-07-31/mortal_before.jpg" alt="Before" width="1920" height="1088" loading="lazy">
+<img src="/img/posts/2024-07-31/mortal_after.jpg" alt="After" width="1920" height="1088" loading="lazy">
+</div>
 
 **Ingame scene from Mortal Kombat; This game has some enthusiastic fans.**
 
-![](/img/posts/2024-07-31/soul_after.webp)
-
-<!-- <iframe id="juxtapose-frame" frameborder="0" class="juxtapose" width="100%" src="https://cdn.knightlab.com/libs/juxtapose/latest/embed/index.html?uid=951b581c-4e7d-11ef-9396-d93975fe8866"></iframe> -->
+<div class="image-compare">
+<img src="/img/posts/2024-07-31/soul_before.webp" alt="Before" width="1924" height="1148" loading="lazy">
+<img src="/img/posts/2024-07-31/soul_after.webp" alt="After" width="1924" height="1148" loading="lazy">
+</div>
 
 **Ingame scene from SOUL SACRIFICE; Note the fire at the far right. No more flickering boxes!**
 

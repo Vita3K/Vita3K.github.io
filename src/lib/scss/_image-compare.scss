@@ -1,0 +1,183 @@
+// Before and after pictures with a divider to drag, see #lib/actions/image-compare.ts
+
+.image-compare {
+    --position: 50%;
+
+    position: relative;
+    display: grid;
+    margin: 32px 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: $black;
+    cursor: ew-resize;
+    user-select: none;
+    // Sideways drags move the divider, up and down still scrolls the page.
+    touch-action: pan-y;
+
+    > img {
+        grid-area: 1 / 1;
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    > img:nth-of-type(1),
+    .image-compare__layer--before {
+        clip-path: inset(0 calc(100% - var(--position)) 0 0);
+    }
+
+    > img:nth-of-type(2),
+    .image-compare__layer--after {
+        clip-path: inset(0 0 0 var(--position));
+    }
+}
+
+.image-compare__layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.image-compare__label {
+    position: absolute;
+    top: 0.85rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    background: rgba($bg-color, 0.82);
+    color: $white;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.image-compare__layer--before .image-compare__label {
+    left: 0.85rem;
+}
+
+.image-compare__layer--after .image-compare__label {
+    right: 0.85rem;
+}
+
+.image-compare__handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--position);
+    width: 2px;
+    translate: -50% 0;
+    background: $white;
+    box-shadow: 0 0 0 1px rgba($black, 0.25);
+    pointer-events: none;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 2.75rem;
+        height: 2.75rem;
+        translate: -50% -50%;
+        border: 2px solid $white;
+        border-radius: 50%;
+        background: $primary
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E")
+            center / 1.4rem no-repeat;
+        box-shadow: 0 0.25rem 1rem rgba($black, 0.45);
+        transition: scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+.image-compare:hover .image-compare__handle::after {
+    scale: 1.12;
+}
+
+.image-compare:active .image-compare__handle::after {
+    scale: 0.94;
+}
+
+// Once the pictures have scrolled into view the divider tugs to both sides, to say that it moves.
+.image-compare.reveal--visible .image-compare__handle {
+    animation: image-compare-tug 1.5s ease-in-out 0.7s;
+}
+
+@keyframes image-compare-tug {
+    20% {
+        transform: translateX(-22px);
+    }
+
+    50% {
+        transform: translateX(18px);
+    }
+
+    75% {
+        transform: translateX(-6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .image-compare .image-compare__handle {
+        animation: none;
+
+        &::after {
+            transition: none;
+        }
+    }
+}
+
+@media (max-width: 575.98px) {
+    .image-compare__label {
+        top: 0.5rem;
+        padding: 0.15rem 0.5rem;
+        font-size: 0.75rem;
+    }
+
+    .image-compare__layer--before .image-compare__label {
+        left: 0.5rem;
+    }
+
+    .image-compare__layer--after .image-compare__label {
+        right: 0.5rem;
+    }
+
+    .image-compare__handle::after {
+        width: 2.25rem;
+        height: 2.25rem;
+        background-size: 1.2rem;
+    }
+}
+
+// Invisible, but still where the focus and the screen reader land.
+.image-compare__range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+
+    &:focus-visible {
+        outline: none;
+    }
+}
+
+.image-compare:not([data-pressed]):has(.image-compare__range:focus-visible) {
+    outline: 2px solid $primary;
+    outline-offset: 3px;
+}
+
+// Nothing can move the divider without scripts, so both pictures are shown whole.
+@media (scripting: none) {
+    .image-compare {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+        gap: 16px;
+        background: none;
+        cursor: auto;
+
+        > img:nth-of-type(n) {
+            grid-area: auto;
+            border-radius: 12px;
+            clip-path: none;
+        }
+    }
+}
