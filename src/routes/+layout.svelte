@@ -1,9 +1,10 @@
 <script lang="ts">
+    import { browser } from "$app/env";
     import { afterNavigate } from "$app/navigation";
     import type { Path } from "$app/types";
     import { asset, resolve } from "$app/paths";
     import { page } from "$app/state";
-    import { locales, localizeHref } from "#lib/paraglide/runtime.js";
+    import { getLocale, locales, localizeHref } from "#lib/paraglide/runtime.js";
     import { m } from "#lib/paraglide/messages.js";
     import favicon from "#lib/assets/favicon.ico";
 
@@ -12,12 +13,27 @@
 
     import "bootstrap/scss/bootstrap.scss";
     import "#lib/scss/creative.scss";
-    import CompositeMeta from "#lib/components/CompositeMeta.svelte";
+
+    const image = `https://vita3k.org/${asset("img/logo.webp")}`;
 
     let { children } = $props();
     let scrollY = $state(0);
 
-    afterNavigate(() => {
+    // Every page is prerendered as English. Name the language it is actually shown in, for
+    // screen readers and for the line breaking rules of Japanese and Chinese.
+    if (browser) {
+        const locale = getLocale();
+
+        document.documentElement.lang = locale === "pirate" ? "en" : locale;
+    }
+
+    afterNavigate(({ type, to }) => {
+        // Going back returns to where the reader was, and a link to a question to that question. On
+        // a slow connection someone may have scrolled before the first page comes to life.
+        if (type === "enter" || type === "popstate" || to?.url.hash) {
+            return;
+        }
+
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     });
 </script>
@@ -25,19 +41,6 @@
 <Navbar />
 
 <svelte:head>
-    <script>
-        (function (w, d, s, l, i) {
-            w[l] = w[l] || [];
-            w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-            var f = d.getElementsByTagName(s)[0],
-                j = d.createElement(s),
-                dl = l != "dataLayer" ? "&l=" + l : "";
-            j.async = true;
-            j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
-            f.parentNode.insertBefore(j, f);
-        })(window, document, "script", "dataLayer", "UA-118291431-1");
-    </script>
-
     <link rel="icon" href={favicon} />
     <!-- Shared typography and icons -->
     <link
@@ -58,7 +61,13 @@
         name="keywords"
         content="vita3k, PSVita, PSVita emulator, PSVita emulation, PSVita, emulator, windows, macos, linux, android"
     />
-    <CompositeMeta key="image" content={`https://vita3k.org/${asset("img/logo.webp")}`} />
+    <!-- Written out here, as a CompositeMeta would come after the size that belongs to it -->
+    <meta property="image" content={image} />
+    <meta name="image" content={image} />
+    <meta property="og:image" content={image} />
+    <meta name="og:image" content={image} />
+    <meta property="twitter:image" content={image} />
+    <meta name="twitter:image" content={image} />
     <meta property="og:image:width" content="1024" />
     <meta property="og:image:height" content="1024" />
     <meta property="og:url" content="https://vita3k.org/" />

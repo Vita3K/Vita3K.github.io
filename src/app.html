@@ -10,6 +10,36 @@
 		/>
 
 		<meta name="text-scale" content="scale" />
+		<!--
+			Google Tag Manager puts further scripts next to this one. It has to stay out of
+			<svelte:head>, where they would sit between the tags Svelte expects to find: hydration
+			then fails and the whole page is thrown away and drawn again.
+		-->
+		<script>
+			(function (w, d, s, l, i) {
+				w[l] = w[l] || [];
+				w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+				var f = d.getElementsByTagName(s)[0],
+					j = d.createElement(s),
+					dl = l != "dataLayer" ? "&l=" + l : "";
+				j.async = true;
+				j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+				f.parentNode.insertBefore(j, f);
+			})(window, document, "script", "dataLayer", "UA-118291431-1");
+		</script>
+		<!--
+			The server also answers to /index.html and /blog.html. The router takes such an address as
+			a page of its own and does not find its data when the reader comes back to it.
+		-->
+		<script>
+			if (/\.html$/.test(location.pathname)) {
+				history.replaceState(
+					history.state,
+					"",
+					location.pathname.replace(/(^|\/)index\.html$|\.html$/, "$1") + location.search + location.hash,
+				);
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 
