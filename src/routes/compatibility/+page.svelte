@@ -1,13 +1,16 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, tick, untrack } from "svelte";
+    import { snapshot } from "$app/navigation";
     import { Tween, prefersReducedMotion } from "svelte/motion";
     import { cubicOut } from "svelte/easing";
     import { asset } from "$app/paths";
+    import { reveal } from "#lib/actions/reveal.js";
     import { m } from "#lib/paraglide/messages.js";
     import { getLocale } from "#lib/paraglide/runtime.js";
     import { nativeTitles } from "#lib/native-titles.js";
     import CompositeMeta from "#lib/components/CompositeMeta.svelte";
-    import PageHeader from "#lib/components/PageHeader.svelte";
+    import Icon from "#lib/components/Icon.svelte";
+    import PageSky from "#lib/components/PageSky.svelte";
 
     const FIELDS = {
         Nothing: "nothing",
@@ -29,6 +32,9 @@
         "Ingame +",
         "Playable",
     ];
+
+    // Best first, so the bar and its legend read from what works to what does not.
+    const LEGEND: FIELDS[] = [...STATUS_FIELDS].reverse();
 
     const STATUS_ORDER: FIELDS[] = [...STATUS_FIELDS, "Unknown"];
     const REGION_ORDER: REGION[] = ["USA", "EUR", "JPN", "ASIA", "INT"];
@@ -86,6 +92,9 @@
     let isLoading = $state(true);
     let loadError = $state("");
     let selectedGame: CompatibilityGame | null = $state(null);
+    let regionDialog: HTMLDialogElement | null = $state(null);
+    let results: HTMLElement | null = $state(null);
+    let resultsHeading: HTMLElement | null = $state(null);
     let selectedRegions: REGION[] = $state([]);
 
     /**
@@ -94,8 +103,9 @@
      */
     const shownLegend = new Tween(
         {
-            counts: STATUS_FIELDS.map(() => 0),
-            shares: STATUS_FIELDS.map(() => 0),
+            total: 0,
+            counts: LEGEND.map(() => 0),
+            shares: LEGEND.map(() => 0),
         },
         { duration: 700, easing: cubicOut },
     );
@@ -103,12 +113,41 @@
     $effect(() => {
         shownLegend.set(
             {
-                counts: STATUS_FIELDS.map((field) => countGames(views[field])),
-                shares: STATUS_FIELDS.map(getCompletion),
+                total: countGames(views.Unknown),
+                counts: LEGEND.map((field) => countGames(views[field])),
+                shares: LEGEND.map(getCompletion),
             },
             { duration: prefersReducedMotion.current ? 0 : 700 },
         );
     });
+
+    /** The status somebody points at, in the ring or in the legend beside it. */
+    let pointedStatus: FIELDS | null = $state(null);
+
+    /**
+     * The ring of the shares, from the top on clockwise, in hundredths of its way around. Its
+     * parts keep a gap between them, and one of a few games still leaves a line.
+     */
+    const ring = $derived.by(() => {
+        const GAP = 0.5;
+        let start = 0;
+
+        return LEGEND.map((field, index) => {
+            const share = shownLegend.current.shares[index];
+            const part = {
+                field,
+                start: start + GAP / 2,
+                length: share > 0 ? Math.max(share - GAP, 0.25) : 0,
+            };
+
+            start += share;
+
+            return part;
+        });
+    });
+
+    /** What the middle of the ring says: the status pointed at or filtered by, or all games. */
+    const ringFocus = $derived(pointedStatus ?? (activeView === "Unknown" ? null : activeView));
 
     /** Nothing has arrived yet, so the legend can only show that it is waiting. */
     const isWaiting = $derived(isLoading && views.Unknown.length === 0);
@@ -360,6 +399,21 @@
         activeView = field;
     }
 
+    /** The legend stands above the list, so picking a status there also goes down to it. */
+    function showStatus(field: FIELDS) {
+        changeView(activeView === field ? "Unknown" : field);
+        results?.scrollIntoView();
+        // The keyboard goes on from the list as well.
+        resultsHeading?.focus({ preventScroll: true });
+    }
+
+    function formatNumber(value: number, fractionDigits = 0) {
+        return new Intl.NumberFormat(getLocale(), {
+            maximumFractionDigits: fractionDigits,
+            minimumFractionDigits: fractionDigits,
+        }).format(value);
+    }
+
     function orderBy(field: ORDER_FIELDS) {
         if (currentField === field) {
             currentOrder = currentOrder === "asc" ? "desc" : "asc";
@@ -479,69 +533,228 @@
         return currentOrder === "asc" ? "↑" : "↓";
     }
 
-    function getRegionSummary(game: CompatibilityGame) {
-        return game.regions.map(({ titleId }) => titleId).join(" · ");
+    /**
+     * Drawing all two thousand games at once held the page for about a second. So the list comes
+     * in blocks: the first ones right away, the others in the frames after that, those in sight
+     * before the rest. Until then each of them is an empty space as high as its rows, so the page
+     * has its full length from the start and the scrollbar does not move under the hand.
+     */
+    const BLOCK_SIZE = 20;
+    const FIRST_BLOCKS = 3;
+    /** Rows that rise in one after the other. Those below them are simply there. */
+    const FIRST_ROWS = 16;
+
+    /** Frames that may come late before the blocks out of sight are left for later. */
+    const PATIENCE = 6;
+
+    let list: HTMLElement | null = $state(null);
+    let drawnBlocks: boolean[] = $state([]);
+    /** How high a row is, by the number of names it has besides its title. */
+    let rowHeights: number[] = $state.raw([]);
+
+    const blocks = $derived(
+        Array.from({ length: Math.ceil(filteredGames.length / BLOCK_SIZE) }, (_, block) =>
+            filteredGames.slice(block * BLOCK_SIZE, (block + 1) * BLOCK_SIZE),
+        ),
+    );
+
+    function getBlockHeight(games: CompatibilityGame[]) {
+        return games.reduce(
+            (height, { nativeNames }) =>
+                height + (rowHeights[nativeNames.length] ?? rowHeights.at(-1) ?? 0),
+            0,
+        );
     }
 
-    /**
-     * Rows drawn so far. Drawing all two thousand games at once held the page for about
-     * a second, so the list starts with a screenful and grows as the reader scrolls.
-     */
-    const LIST_PAGE_SIZE = 60;
-    let renderLimit = $state(LIST_PAGE_SIZE);
+    // A new filter, search or sort starts again from the top of the list. This has to come before
+    // the page is updated, or it would draw the whole new list first.
+    $effect.pre(() => {
+        void filteredGames;
+        drawnBlocks = Array.from({ length: FIRST_BLOCKS }, () => true);
+    });
 
-    const renderedGames = $derived(filteredGames.slice(0, renderLimit));
-
-    // A new filter, search or sort starts again from the top of the list.
+    // Whoever is further down starts at the top of the new list, too.
     $effect(() => {
         void activeView;
         void normalizedQuery;
         void selectedRegions;
         void currentField;
         void currentOrder;
-        renderLimit = LIST_PAGE_SIZE;
+
+        untrack(() => {
+            if (results && results.getBoundingClientRect().top < 0) {
+                results.scrollIntoView({ behavior: "instant" });
+            }
+        });
     });
 
-    /** Draws the next page of rows shortly before the reader reaches the end. */
-    function loadMoreWhenNear(node: HTMLElement) {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries.some(({ isIntersecting }) => isIntersecting)) {
-                    renderLimit += LIST_PAGE_SIZE * 2;
+    /** Where the reader was before going to another page. The list has to be there first. */
+    let placeToRestore: number | null = null;
+
+    snapshot<{
+        top: number;
+        view: FIELDS;
+        query: string;
+        regions: REGION[];
+        field: ORDER_FIELDS;
+        order: ORDER_TYPE;
+    }>({
+        id: "compatibility-list",
+        capture: () => ({
+            top: window.scrollY,
+            view: activeView,
+            query: searchQuery,
+            regions: [...selectedRegions],
+            field: currentField,
+            order: currentOrder,
+        }),
+        restore: ({ top, view, query, regions, field, order }) => {
+            activeView = view;
+            searchQuery = query;
+            selectedRegions = regions;
+            currentField = field;
+            currentOrder = order;
+            placeToRestore = top > 0 ? top : null;
+        },
+    });
+
+    /** Whoever moves on their own while the list still loads stays where they are. */
+    function forgetPlace() {
+        placeToRestore = null;
+    }
+
+    /** Averages of the rows that are there, taken before the browser shows the page. */
+    function measureRows(rows: Element[]) {
+        const groups: number[][] = [];
+
+        rows.forEach((row, index) => {
+            (groups[filteredGames[index].nativeNames.length] ??= []).push(
+                row.getBoundingClientRect().height,
+            );
+        });
+
+        const heights: number[] = [];
+
+        for (let names = 0; names < groups.length; names += 1) {
+            const group = groups[names];
+
+            heights[names] = group
+                ? group.reduce((sum, height) => sum + height, 0) / group.length
+                : (heights[names - 1] ?? 0);
+        }
+
+        return heights;
+    }
+
+    $effect(() => {
+        const rows = list?.children;
+
+        if (!rows) {
+            return;
+        }
+
+        if (placeToRestore !== null) {
+            const top = placeToRestore;
+
+            placeToRestore = null;
+            // The empty spaces get their height first.
+            tick().then(() => window.scrollTo({ top, behavior: "instant" }));
+        }
+
+        if (blocks.length <= FIRST_BLOCKS) {
+            return;
+        }
+
+        rowHeights = measureRows([...rows].slice(0, FIRST_BLOCKS * BLOCK_SIZE));
+
+        let frame = 0;
+        let last = performance.now();
+        let lateFrames = 0;
+
+        const draw = (now: number) => {
+            const isLate = now - last > 34;
+
+            lateFrames += Number(isLate);
+
+            const waiting = [...rows]
+                .filter((row): row is HTMLElement => row.classList.contains("compat-list__space"))
+                .map((space) => {
+                    const { top, bottom } = space.getBoundingClientRect();
+
+                    return {
+                        block: Number(space.dataset.block),
+                        distance: Math.max(top - window.innerHeight, -bottom, 0),
+                    };
+                })
+                .sort((left, right) => left.distance - right.distance);
+
+            last = now;
+
+            waiting.forEach(({ block, distance }, index) => {
+                // Everything in sight, and the nearest one that is not. A slow device only prepares
+                // what is about to come into sight.
+                const isNext =
+                    index === 0 && !isLate && (lateFrames < PATIENCE || distance < window.innerHeight);
+
+                if (distance === 0 || isNext) {
+                    drawnBlocks[block] = true;
                 }
-            },
-            { rootMargin: "1200px 0px" },
-        );
+            });
 
-        observer.observe(node);
+            // Once it only waits for the reader to come closer it rests until the next scroll.
+            const isBusy =
+                waiting.length > 0 &&
+                (lateFrames < PATIENCE || waiting[0].distance < window.innerHeight);
 
-        return {
-            destroy() {
-                observer.disconnect();
-            },
+            frame = isBusy ? requestAnimationFrame(draw) : 0;
         };
-    }
 
-    function getFilteredData() {
-        return filteredGames;
-    }
+        const wake = () => {
+            if (!frame) {
+                last = performance.now();
+                frame = requestAnimationFrame(draw);
+            }
+        };
 
-    function openRegionPicker(game: CompatibilityGame) {
+        // Another width gives the rows another height, and with it the spaces.
+        let width = list?.clientWidth;
+        const resizing = new ResizeObserver(() => {
+            if (list && list.clientWidth !== width) {
+                width = list.clientWidth;
+                rowHeights = measureRows([...rows].slice(0, FIRST_BLOCKS * BLOCK_SIZE));
+                wake();
+            }
+        });
+
+        if (list) {
+            resizing.observe(list);
+        }
+
+        wake();
+        window.addEventListener("scroll", wake, { passive: true });
+        window.addEventListener("resize", wake);
+
+        return () => {
+            cancelAnimationFrame(frame);
+            resizing.disconnect();
+            window.removeEventListener("scroll", wake);
+            window.removeEventListener("resize", wake);
+        };
+    });
+
+    async function openRegionPicker(game: CompatibilityGame) {
         selectedGame = game;
+        // The dialog hands the focus to its first button, which has to be there by then.
+        await tick();
+        regionDialog?.showModal();
     }
 
     function closeRegionPicker() {
-        selectedGame = null;
+        regionDialog?.close();
     }
 
-    function handleDialogBackdropClick(event: MouseEvent) {
-        if (event.target === event.currentTarget) {
-            closeRegionPicker();
-        }
-    }
-
-    function handleWindowKeydown(event: KeyboardEvent) {
-        if (event.key === "Escape" && selectedGame) {
+    function handleDialogClick(event: MouseEvent) {
+        if (event.target === regionDialog) {
             closeRegionPicker();
         }
     }
@@ -687,7 +900,6 @@
             views = buildViews(groupEntries(payload.list.map(enrichEntry)));
             lastUpdatedAt = updatedAt.toLocaleString(getLocale());
             lastUpdatedAgo = timeAgo(updatedAt);
-            activeView = "Unknown";
         } catch (error) {
             console.error("Failed to fetch compatibility data", error);
             loadError = m.compatibility_failed_to_load();
@@ -700,6 +912,13 @@
     onMount(loadCompatibility);
 </script>
 
+<svelte:window
+    onpointerdown={forgetPlace}
+    onkeydown={forgetPlace}
+    onwheel={forgetPlace}
+    ontouchstart={forgetPlace}
+/>
+
 <svelte:head>
     <title>Vita3K - {m.nav_compatibility()}</title>
     <link rel="preconnect" href="https://api.vita3k.org" crossorigin="anonymous" />
@@ -710,8 +929,6 @@
     key="description"
     content={m.compatibility_meta_description()}
 />
-
-<svelte:window onkeydown={handleWindowKeydown} />
 
 {#snippet globeIcon()}
     <svg
@@ -731,431 +948,382 @@
     </svg>
 {/snippet}
 
-<section class="page-route text-white compatibility-page" id="compatibility">
-    <div class="container">
-        <div class="compatibility-shell">
-            <PageHeader
-                title={m.compatibility_compatibility_list()}
-                description={m.compatibility_emulator_undergoing_changes()}
-            >
+{#snippet sortButton(field: ORDER_FIELDS, label: string)}
+    <button
+        type="button"
+        class="compat-sort"
+        class:active={currentField === field}
+        aria-pressed={currentField === field}
+        onclick={() => orderBy(field)}
+    >
+        {label}
+        <span class="compat-sort__direction">{getSortIndicator(field)}</span>
+    </button>
+{/snippet}
+
+{#snippet statusFilter(field: FIELDS, label: string)}
+    <button
+        type="button"
+        class="compat-filter"
+        class:active={activeView === field}
+        aria-pressed={activeView === field}
+        onclick={() => changeView(field)}
+    >
+        <span class={`compat-dot bg-${field === "Unknown" ? "all" : FIELDS[field]}`}></span>
+        <span class="compat-filter__name">{label}</span>
+        <span class="compat-filter__count">{formatNumber(countGames(views[field]))}</span>
+    </button>
+{/snippet}
+
+<section class="page-route page compat-page" id="compatibility">
+    <PageSky />
+    <div class="site-wrap">
+        <div class="site-grid">
+            <header class="compat-intro">
+                <h1 class="page-title">{m.compatibility_compatibility_list()}</h1>
+                <p>{m.compatibility_emulator_undergoing_changes()}</p>
                 {#if !isLoading && !loadError && lastUpdatedAt}
-                    <p class="compatibility-updated">
-                        <span>{m.compatibility_last_updated()}:</span>
+                    <p class="compat-intro__updated">
+                        {m.compatibility_last_updated()}:
                         <strong>{lastUpdatedAt}</strong>
-                        <span class="compatibility-update-age"
-                            >({lastUpdatedAgo})</span
-                        >
+                        ({lastUpdatedAgo})
                     </p>
                 {/if}
-            </PageHeader>
+                {#if !loadError}
+                    <!-- Says the same as the legend, which is there for the keyboard and for screen readers -->
+                    <div class="compat-ring" aria-hidden="true">
+                        <div class="compat-ring__chart">
+                            <svg viewBox="0 0 200 200">
+                                <circle class="compat-ring__track" cx="100" cy="100" r="84" />
+                                {#each ring as { field, start, length } (field)}
+                                    {#if length > 0}
+                                        <circle
+                                            class={`compat-ring__part compat-ring__part--${FIELDS[field]}`}
+                                            class:compat-ring__part--aside={ringFocus !== null && ringFocus !== field}
+                                            class:compat-ring__part--focus={ringFocus === field}
+                                            cx="100"
+                                            cy="100"
+                                            r="84"
+                                            pathLength="100"
+                                            stroke-dasharray={`${length} ${100 - length}`}
+                                            stroke-dashoffset={-start}
+                                            role="presentation"
+                                            onpointerenter={() => (pointedStatus = field)}
+                                            onpointerleave={() => (pointedStatus = null)}
+                                            onclick={() => !isLoading && showStatus(field)}
+                                        />
+                                    {/if}
+                                {/each}
+                            </svg>
+                            <p class="compat-ring__middle">
+                                {#if ringFocus !== null}
+                                    {@const index = LEGEND.indexOf(ringFocus)}
+                                    <strong>{formatNumber(shownLegend.current.shares[index], 1)}%</strong>
+                                    <span>{getTranslatedStatus(ringFocus)}</span>
+                                    <span>{formatNumber(shownLegend.current.counts[index])} {m.compatibility_games()}</span>
+                                {:else}
+                                    <strong>{formatNumber(shownLegend.current.total)}</strong>
+                                    <span>{m.compatibility_games()}</span>
+                                {/if}
+                            </p>
+                        </div>
+                    </div>
+                {/if}
+            </header>
 
             {#if loadError}
-                <div
-                    class="compatibility-feedback compatibility-feedback--error"
-                >
+                <p class="compat-main compat-message compat-message--error" role="alert">
                     {loadError}
-                </div>
+                </p>
             {:else}
                 <div
-                    class="compatibility-status-legend"
-                    class:is-waiting={isWaiting}
-                    class:has-active={activeView !== "Unknown"}
+                    class="compat-main compat-summary"
+                    class:compat-summary--waiting={isWaiting}
                     aria-busy={isLoading}
-                    role="list"
                 >
-                    {#each STATUS_FIELDS as field, index (field)}
-                        <button
-                            type="button"
-                            style={`--row-index: ${index}`}
-                            class="status-row"
-                            class:active={activeView === field}
-                            onclick={() => changeView(field)}
-                        >
-                            <div class="status-row-copy">
-                                <span class="status-row-label">
-                                    <span
-                                        class={`status-row-dot bg-${FIELDS[field]}`}
-                                    ></span>
-                                    <strong
-                                        >{getTranslatedStatus(field)} ({shownLegend.current.shares[
-                                            index
-                                        ].toFixed(2)}%):</strong
-                                    >
-                                </span>
-                                <span class="status-row-description"
-                                    >{getStatusDescription(field)}</span
-                                >
-                            </div>
-
-                            <div class="status-row-metrics">
-                                <span class="status-row-count"
-                                    >{Math.round(
-                                        shownLegend.current.counts[index],
-                                    )}</span
-                                >
-                                <div class="status-row-track">
-                                    <div
-                                        class={`status-row-bar bg-${FIELDS[field]}`}
-                                        style={`width: ${shownLegend.current.shares[index]}%`}
-                                    ></div>
-                                </div>
-                            </div>
-                        </button>
-                    {/each}
-                </div>
-
-                {#if isLoading}
-                    <div class="compatibility-feedback">
-                        {m.compatibility_loading()}
+                    <div class="compat-summary__top">
+                        <span class="compat-summary__label">
+                            <span class="compat-dot bg-playable"></span>
+                            {m.compatibility_playable()}
+                        </span>
+                        <span class="compat-summary__total">
+                            {formatNumber(shownLegend.current.total)}
+                            {m.compatibility_games()}
+                        </span>
                     </div>
-                {:else}
-                <div
-                    class="compatibility-filter-strip"
-                    role="toolbar"
-                    aria-label={m.compatibility_tags()}
-                >
-                    <button
-                        type="button"
-                        class="filter-chip filter-chip--all"
-                        class:active={activeView === "Unknown"}
-                        aria-pressed={activeView === "Unknown"}
-                        onclick={() => changeView("Unknown")}
-                    >
-                        <span>{m.compatibility_all()}</span>
-                        <strong>{countGames(views.Unknown)}</strong>
-                    </button>
 
-                    {#each STATUS_FIELDS as field (field)}
-                        <button
-                            type="button"
-                            class={`filter-chip bg-${FIELDS[field]}`}
-                            class:active={activeView === field}
-                            aria-pressed={activeView === field}
-                            onclick={() => changeView(field)}
-                        >
-                            <span class={`filter-chip-dot bg-${FIELDS[field]}`}
+                    <p class="compat-summary__figure">
+                        {formatNumber(shownLegend.current.shares[0], 1)}<small>%</small>
+                    </p>
+
+                    <div class="compat-summary__bar" role="presentation">
+                        {#each LEGEND as field, index (field)}
+                            <span
+                                class={`bg-${FIELDS[field]}`}
+                                style={`width: ${shownLegend.current.shares[index]}%`}
                             ></span>
-                            <span>{getTranslatedStatus(field)}</span>
-                            <strong>{countGames(views[field])}</strong>
-                        </button>
-                    {/each}
-                </div>
+                        {/each}
+                    </div>
 
-                <section
-                    class="compatibility-results-panel"
-                    aria-labelledby="compatibility-results-heading"
-                >
-                    <div class="compatibility-region-filter">
-                        <div
-                            class="region-filter-chips"
-                            role="group"
-                            aria-label={m.compatibility_filter_by_region()}
-                        >
+                    <ul class="compat-legend" class:compat-legend--filtered={activeView !== "Unknown"}>
+                        {#each LEGEND as field, index (field)}
+                            <li style={`--row-index: ${index}`}>
+                                <button
+                                    type="button"
+                                    class="compat-legend__row"
+                                    class:active={activeView === field}
+                                    aria-pressed={activeView === field}
+                                    disabled={isLoading}
+                                    onclick={() => showStatus(field)}
+                                    onpointerenter={() => (pointedStatus = field)}
+                                    onpointerleave={() => (pointedStatus = null)}
+                                >
+                                    <span class={`compat-dot bg-${FIELDS[field]}`}></span>
+                                    <strong>{getTranslatedStatus(field)}</strong>
+                                    <span class="compat-legend__desc">{getStatusDescription(field)}</span>
+                                    <span class="compat-legend__count"
+                                        >{formatNumber(shownLegend.current.counts[index])}</span
+                                    >
+                                    <span class="compat-legend__share"
+                                        >{formatNumber(shownLegend.current.shares[index], 1)}%</span
+                                    >
+                                    <span
+                                        class={`compat-legend__line bg-${FIELDS[field]}`}
+                                        style={`transform: scaleX(${shownLegend.current.shares[index] / 100})`}
+                                    ></span>
+                                </button>
+                            </li>
+                        {/each}
+                    </ul>
+                </div>
+            {/if}
+        </div>
+
+        {#if isLoading}
+            <p class="compat-message compat-message--loading" role="status">
+                {m.compatibility_loading()}
+            </p>
+        {:else if !loadError}
+            <div class="site-grid compat-browse" bind:this={results}>
+                <div class="compat-filters" role="search" use:reveal>
+                    <label class="compat-search">
+                        <Icon name="search" />
+                        <input
+                            type="search"
+                            placeholder={m.compatibility_search()}
+                            aria-label={m.compatibility_search()}
+                            bind:value={searchQuery}
+                        />
+                    </label>
+
+                    <div class="compat-filters__group" role="group" aria-labelledby="compat-by-status">
+                        <h2 id="compat-by-status">{m.compatibility_status()}</h2>
+                        <div class="compat-filters__statuses">
+                            {@render statusFilter("Unknown", m.compatibility_all())}
+                            {#each LEGEND as field (field)}
+                                {@render statusFilter(field, getTranslatedStatus(field))}
+                            {/each}
+                        </div>
+                    </div>
+
+                    <div class="compat-filters__group" role="group" aria-labelledby="compat-by-region">
+                        <h2 id="compat-by-region">{m.compatibility_regions()}</h2>
+                        <div class="compat-filters__regions">
                             <button
                                 type="button"
-                                class="filter-chip filter-chip--all"
+                                class="compat-chip"
                                 class:active={selectedRegions.length === 0}
                                 aria-pressed={selectedRegions.length === 0}
                                 onclick={clearRegions}
                             >
-                                <span>{m.compatibility_all_regions()}</span>
+                                {m.compatibility_all_regions()}
                             </button>
-
                             {#each REGION_ORDER as region (region)}
                                 <button
                                     type="button"
-                                    class="filter-chip filter-chip--region"
-                                    class:active={selectedRegions.includes(
-                                        region,
-                                    )}
-                                    aria-pressed={selectedRegions.includes(
-                                        region,
-                                    )}
+                                    class="compat-chip"
+                                    class:active={selectedRegions.includes(region)}
+                                    aria-pressed={selectedRegions.includes(region)}
                                     onclick={() => toggleRegion(region)}
                                 >
-                                    <img
-                                        class="region-flag"
-                                        src={getRegionFlag(region)}
-                                        alt=""
-                                    />
-                                    <span>{region}</span>
-                                    <strong>{getRegionCount(region)}</strong>
+                                    <img class="region-flag" src={getRegionFlag(region)} alt="" />
+                                    {region}
+                                    <span class="compat-chip__count"
+                                        >{formatNumber(getRegionCount(region))}</span
+                                    >
                                 </button>
                             {/each}
                         </div>
                     </div>
-
-                    <div class="results-toolbar">
-                        <div class="results-heading">
-                            <h2 id="compatibility-results-heading">
-                                {getResultsTitle()}
-                            </h2>
-                            <p>
-                                {countGames(getFilteredData())}
-                                {m.compatibility_games()}
-                                {#if getFilteredData().length > countGames(getFilteredData())}
-                                    <span
-                                        class="online-only-count"
-                                        title={m.compatibility_online_only()}
-                                    >
-                                        ·
-                                        <span class="online-only-icon">
-                                            {@render globeIcon()}
-                                        </span>
-                                        {getFilteredData().length -
-                                            countGames(getFilteredData())}
-                                    </span>
-                                {/if}
-                            </p>
-                        </div>
-
-                        <label
-                            class="compatibility-search"
-                            for="compatibility-search"
-                        >
-                            <span class="compatibility-search-label"
-                                >{m.compatibility_search()}</span
-                            >
-                            <input
-                                id="compatibility-search"
-                                type="search"
-                                class="compatibility-search-input"
-                                placeholder={m.compatibility_search()}
-                                bind:value={searchQuery}
-                            />
-                        </label>
-
-                        <div
-                            class="sort-toolbar"
-                            role="toolbar"
-                            aria-label={m.compatibility_sort_by()}
-                        >
-                            <button
-                                type="button"
-                                class="sort-chip"
-                                class:active={currentField === "name"}
-                                aria-pressed={currentField === "name"}
-                                onclick={() => orderBy("name")}
-                            >
-                                <span>{m.compatibility_name()}</span>
-                                <strong>{getSortIndicator("name")}</strong>
-                            </button>
-                            <button
-                                type="button"
-                                class="sort-chip"
-                                class:active={currentField === "titleId"}
-                                aria-pressed={currentField === "titleId"}
-                                onclick={() => orderBy("titleId")}
-                            >
-                                <span>{m.compatibility_title_id()}</span>
-                                <strong>{getSortIndicator("titleId")}</strong>
-                            </button>
-                            <button
-                                type="button"
-                                class="sort-chip"
-                                class:active={currentField === "status"}
-                                aria-pressed={currentField === "status"}
-                                onclick={() => orderBy("status")}
-                            >
-                                <span>{m.compatibility_status()}</span>
-                                <strong>{getSortIndicator("status")}</strong>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div
-                        class="compatibility-column-headings"
-                        aria-hidden="true"
-                    >
-                        <span>{m.compatibility_game()}</span>
-                        <span>{m.compatibility_status()}</span>
-                        <span>{m.compatibility_report()}</span>
-                    </div>
-
-                    {#if getFilteredData().length === 0}
-                        <div
-                            class="compatibility-feedback compatibility-feedback--empty"
-                        >
-                            {m.compatibility_no_results()}
-                        </div>
-                    {:else}
-                        <div class="compatibility-game-list">
-                            {#each renderedGames as game, index (game.name)}
-                                <article
-                                    class="compatibility-game-card"
-                                    style={`--card-index: ${Math.min(index, 24)}`}
-                                >
-                                    <div class="compatibility-game-main">
-                                        <div class="compatibility-game-copy">
-                                            <h3>
-                                                {game.name}
-                                                {#if game.isOnlineOnly}
-                                                    <span
-                                                        class="online-only-icon"
-                                                        title={m.compatibility_online_only()}
-                                                        aria-label={m.compatibility_online_only()}
-                                                        role="img"
-                                                    >
-                                                        {@render globeIcon()}
-                                                    </span>
-                                                {/if}
-                                            </h3>
-                                            {#each game.nativeNames as nativeName (nativeName)}
-                                                <p
-                                                    class="compatibility-game-native-name"
-                                                >
-                                                    {nativeName}
-                                                </p>
-                                            {/each}
-                                            <p class="compatibility-game-ids">
-                                                {getRegionSummary(game)}
-                                            </p>
-                                            <div
-                                                class="compatibility-game-flags"
-                                                aria-label={m.compatibility_regions()}
-                                            >
-                                                {#each game.regions as region (region.titleId)}
-                                                    <span
-                                                        class="compatibility-flag-pill"
-                                                        title={`${region.region} • ${region.titleId}`}
-                                                    >
-                                                        <img
-                                                            class="region-flag"
-                                                            src={region.regionFlag}
-                                                            alt={region.region}
-                                                        />
-                                                        <span
-                                                            >{region.region}</span
-                                                        >
-                                                    </span>
-                                                {/each}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="compatibility-game-status">
-                                        <span
-                                            class={`status-badge bg-${game.colorClass}`}
-                                        >
-                                            {game.translatedStatus}
-                                        </span>
-
-                                        {#if game.hasMixedStatus}
-                                            <span class="status-variation-note">
-                                                {m.compatibility_region_variation()}
-                                            </span>
-                                        {/if}
-                                    </div>
-
-                                    <div class="compatibility-game-action">
-                                        {#if game.regions.length === 1}
-                                            <a
-                                                class="report-trigger"
-                                                href={game.regions[0].reportUrl}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                {m.compatibility_view_report()}
-                                            </a>
-                                        {:else}
-                                            <button
-                                                type="button"
-                                                class="report-trigger"
-                                                onclick={() =>
-                                                    openRegionPicker(game)}
-                                            >
-                                                {m.compatibility_view_report()}
-                                            </button>
-                                        {/if}
-                                    </div>
-                                </article>
-                            {/each}
-                        </div>
-                        {#if renderLimit < filteredGames.length}
-                            <div
-                                class="compatibility-list-sentinel"
-                                use:loadMoreWhenNear
-                                aria-hidden="true"
-                            ></div>
-                        {/if}
-                    {/if}
-                </section>
-                {/if}
-            {/if}
-        </div>
-    </div>
-
-    {#if selectedGame}
-        <div
-            class="compatibility-dialog-backdrop"
-            role="presentation"
-            onclick={handleDialogBackdropClick}
-        >
-            <div
-                class="compatibility-dialog"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="region-picker-title"
-            >
-                <div class="compatibility-dialog-header">
-                    <div>
-                        <p class="compatibility-dialog-eyebrow">
-                            {m.compatibility_regions()}
-                        </p>
-                        <h2 id="region-picker-title">{selectedGame.name}</h2>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="compatibility-dialog-close"
-                        onclick={closeRegionPicker}
-                    >
-                        {m.compatibility_close()}
-                    </button>
                 </div>
 
-                <p class="compatibility-dialog-copy">
-                    {m.compatibility_choose_region_help()}
-                </p>
+                <section class="compat-main" aria-labelledby="compatibility-results-heading">
+                    <div class="compat-results__head">
+                        <h2 id="compatibility-results-heading" tabindex="-1" bind:this={resultsHeading}>{getResultsTitle()}</h2>
+                        <p aria-live="polite">
+                            {formatNumber(countGames(filteredGames))}
+                            {m.compatibility_games()}
+                            {#if filteredGames.length > countGames(filteredGames)}
+                                <span class="online-only-count" title={m.compatibility_online_only()}>
+                                    ·
+                                    <span class="online-only-icon">
+                                        {@render globeIcon()}
+                                    </span>
+                                    {formatNumber(filteredGames.length - countGames(filteredGames))}
+                                </span>
+                            {/if}
+                        </p>
+                    </div>
 
-                <div
-                    class="region-picker-toolbar"
-                    role="toolbar"
-                    aria-label={m.compatibility_regions()}
+                    <div class="compat-sorts" role="group" aria-label={m.compatibility_sort_by()}>
+                        {@render sortButton("name", m.compatibility_name())}
+                        {@render sortButton("titleId", m.compatibility_title_id())}
+                        {@render sortButton("status", m.compatibility_status())}
+                    </div>
+
+                    {#if filteredGames.length === 0}
+                        <p class="compat-message">{m.compatibility_no_results()}</p>
+                    {:else}
+                        {#key `${activeView} ${selectedRegions} ${currentField} ${currentOrder}`}
+                            <ul class="compat-list" bind:this={list}>
+                                {#each blocks as games, block (block)}
+                                    {#if drawnBlocks[block]}
+                                        {#each games as game, index (game.name)}
+                                            <li
+                                                class="compat-game"
+                                                class:compat-game--first={block === 0 && index < FIRST_ROWS}
+                                                style={block === 0 && index < FIRST_ROWS ? `--card-index: ${index}` : undefined}
+                                            >
+                                                <div class="compat-game__main">
+                                                    <h3>
+                                                        {game.name}
+                                                        {#if game.isOnlineOnly}
+                                                            <span
+                                                                class="online-only-icon"
+                                                                title={m.compatibility_online_only()}
+                                                                aria-label={m.compatibility_online_only()}
+                                                                role="img"
+                                                            >
+                                                                {@render globeIcon()}
+                                                            </span>
+                                                        {/if}
+                                                    </h3>
+                                                    {#each game.nativeNames as nativeName (nativeName)}
+                                                        <p class="compat-game__native">{nativeName}</p>
+                                                    {/each}
+                                                    <ul class="compat-game__releases" aria-label={m.compatibility_regions()}>
+                                                        {#each game.regions as region (region.titleId)}
+                                                            <li>
+                                                                <img
+                                                                    class="region-flag"
+                                                                    src={region.regionFlag}
+                                                                    alt={region.region}
+                                                                    title={region.region}
+                                                                />
+                                                                {region.titleId}
+                                                            </li>
+                                                        {/each}
+                                                    </ul>
+                                                </div>
+
+                                                <p class="compat-game__status">
+                                                    <span class={`compat-dot bg-${game.colorClass}`}></span>
+                                                    <span>
+                                                        {game.translatedStatus}
+                                                        {#if game.hasMixedStatus}
+                                                            <small>{m.compatibility_region_variation()}</small>
+                                                        {/if}
+                                                    </span>
+                                                </p>
+
+                                                {#if game.regions.length === 1}
+                                                    <a
+                                                        class="compat-report"
+                                                        href={game.regions[0].reportUrl}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                    >
+                                                        {m.compatibility_view_report()}
+                                                        <Icon name="external" />
+                                                    </a>
+                                                {:else}
+                                                    <button
+                                                        type="button"
+                                                        class="compat-report"
+                                                        onclick={() => openRegionPicker(game)}
+                                                    >
+                                                        {m.compatibility_view_report()}
+                                                        <Icon name="external" />
+                                                    </button>
+                                                {/if}
+                                            </li>
+                                        {/each}
+                                    {:else}
+                                        <li
+                                            class="compat-list__space"
+                                            style={`height: ${getBlockHeight(games)}px`}
+                                            data-block={block}
+                                            aria-hidden="true"
+                                        ></li>
+                                    {/if}
+                                {/each}
+                            </ul>
+                        {/key}
+                    {/if}
+                </section>
+            </div>
+        {/if}
+    </div>
+</section>
+
+<dialog
+    class="compat-dialog"
+    bind:this={regionDialog}
+    onclick={handleDialogClick}
+    onclose={() => (selectedGame = null)}
+    aria-labelledby="region-picker-title"
+>
+    {#if selectedGame}
+        <div class="compat-dialog__body">
+            <div class="compat-dialog__head">
+                <h2 id="region-picker-title">{selectedGame.name}</h2>
+                <button
+                    type="button"
+                    class="compat-dialog__close"
+                    aria-label={m.compatibility_close()}
+                    onclick={closeRegionPicker}
                 >
-                    {#each selectedGame.regions as region (region.titleId)}
+                    <Icon name="close" />
+                </button>
+            </div>
+            <p>{m.compatibility_choose_region_help()}</p>
+
+            <ul class="compat-dialog__regions">
+                {#each selectedGame.regions as region (region.titleId)}
+                    <li>
                         <a
-                            class="region-picker-option"
                             href={region.reportUrl}
                             target="_blank"
                             rel="noreferrer"
                             onclick={closeRegionPicker}
                         >
-                            <span class="region-picker-option-meta">
-                                <img
-                                    class="region-flag"
-                                    src={region.regionFlag}
-                                    alt={region.region}
-                                />
-                                <strong>{region.region}</strong>
-                            </span>
-                            <span class="region-picker-option-id">
-                                {#if region.nativeName}
-                                    <span class="region-picker-option-native"
-                                        >{region.nativeName}</span
-                                    >
-                                {/if}
+                            <img class="region-flag" src={region.regionFlag} alt="" />
+                            <strong>{region.region}</strong>
+                            <span class="compat-dialog__id">
                                 {region.titleId}
+                                {#if region.nativeName}
+                                    <small>{region.nativeName}</small>
+                                {/if}
                             </span>
-                            <span
-                                class={`region-picker-option-status bg-${region.colorClass}`}
-                            >
+                            <span class="compat-game__status">
+                                <span class={`compat-dot bg-${region.colorClass}`}></span>
                                 {region.translatedStatus}
                             </span>
+                            <Icon name="external" />
                         </a>
-                    {/each}
-                </div>
-            </div>
+                    </li>
+                {/each}
+            </ul>
         </div>
     {/if}
-</section>
+</dialog>

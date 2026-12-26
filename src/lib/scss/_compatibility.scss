@@ -1,806 +1,1035 @@
-#compatibility.compatibility-page {
-  --compatibility-panel-strong: #111820;
-  --compatibility-border: rgba(255, 255, 255, 0.08);
-  --compatibility-muted: rgba(255, 255, 255, 0.72);
-  --compatibility-divider: rgba(255, 255, 255, 0.08);
-  --compatibility-status-col: 8.75rem;
-  --compatibility-report-col: 8rem;
+// Styling for the compatibility page
 
-  position: relative;
-  padding: 4.5rem 0 5rem;
-  background: $bg-color;
+$compat-ease: cubic-bezier(0.22, 1, 0.36, 1);
+$compat-line: rgba($white, 0.14);
+$compat-muted: rgba($white, 0.74);
+$compat-faint: rgba($white, 0.62);
 
-  @include sans-serif-font();
+// Status colours, also used by the card on the home page
+$status-colors: (
+    "nothing": rgba(255, 32, 32, 0.78),
+    "bootable": rgba(160, 96, 255, 0.78),
+    "intro": rgba(230, 50, 170, 0.78),
+    "menu": rgba(80, 160, 250, 0.78),
+    "ingame-minus": rgba(240, 160, 0, 0.78),
+    "ingame-plus": rgba(255, 210, 80, 0.8),
+    "playable": rgba(40, 170, 40, 0.8),
+);
+
+@each $status, $color in $status-colors {
+    .bg-#{$status} { background: $color; }
+    .compat-ring__part--#{$status} { stroke: $color; }
 }
 
-#compatibility.compatibility-page .container {
-  position: relative;
-  z-index: 1;
-}
+.bg-unknown { background: rgba(120, 120, 120, 0.78); }
+.bg-all { background: rgba($white, 0.5); }
 
-.compatibility-shell {
-  display: grid;
-  gap: 1.4rem;
-}
-
-.compatibility-filter-strip {
-  position: relative;
-}
-
-.compatibility-updated {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.68);
-  text-align: center;
-
-  strong {
-    color: $white;
-    font-weight: 700;
-  }
-}
-
-.compatibility-search {
-  display: grid;
-  gap: 0.4rem;
-  min-width: min(100%, 24rem);
-}
-
-.compatibility-search-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.compatibility-search-input {
-  width: 100%;
-  min-height: 2.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.375rem;
-  background: rgba(255, 255, 255, 0.04);
-  color: $white;
-  padding: 0.65rem 0.9rem;
-  outline: none;
-  box-shadow: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-
-  &::placeholder {
-    color: rgba(255, 255, 255, 0.45);
-  }
-
-  &:focus {
-    border-color: rgba(240, 95, 64, 0.55);
-    box-shadow: 0 0 0 2px rgba(240, 95, 64, 0.12);
-  }
-}
-
-.compatibility-update-age {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.compatibility-filter-strip,
-.sort-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-}
-
-.compatibility-filter-strip {
-  margin-top: 0.5rem;
-  justify-content: center;
-  gap: 0.45rem;
-}
-
-.filter-chip,
-.sort-chip,
-.status-row,
-.report-trigger,
-.compatibility-dialog-close {
-  border: 0;
-  outline: none;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.filter-chip,
-.sort-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.55rem;
-  min-height: 2.35rem;
-  border-radius: 0.375rem;
-  padding: 0.45rem 0.75rem;
-  color: $white;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: none;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-
-  strong {
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.76);
-  }
-
-  &:hover,
-  &.active {
-    border-color: rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.06);
-  }
-}
-
-.filter-chip-dot {
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 999px;
-  flex: none;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.03);
-}
-
-.compatibility-feedback {
-  border-radius: 0.375rem;
-  padding: 0.9rem 1rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.compatibility-feedback--error {
-  border-color: rgba(255, 32, 32, 0.28);
-  background: rgba(255, 32, 32, 0.12);
-}
-
-.compatibility-feedback--empty {
-  margin-top: 1rem;
-}
-
-.compatibility-status-legend {
-  display: grid;
-  margin-top: 0.1rem;
-}
-
-.status-row,
-.results-toolbar,
-.compatibility-game-card,
-.compatibility-dialog-header,
-.region-picker-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.status-row {
-  animation: compat-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--row-index, 0) * 60ms);
-  align-items: center;
-  gap: 1rem;
-  padding: 0.45rem 0;
-  color: $white;
-  background: transparent;
-  border-radius: 0;
-  text-align: left;
-  transition: background 0.18s ease;
-
-  &:hover,
-  &.active {
-    background: rgba(255, 255, 255, 0.025);
-  }
-}
-
-.status-row-copy {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.status-row-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  flex: none;
-
-  strong {
-    font-size: 0.96rem;
-  }
-}
-
-.status-row-description {
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 0.94rem;
-  line-height: 1.3;
-}
-
-.status-row-dot {
-  display: inline-block;
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 999px;
-}
-
-.status-row-count,
-.status-variation-note,
-.compatibility-game-ids,
-.compatibility-dialog-copy,
-.region-picker-option-id {
-  color: rgba(255, 255, 255, 0.64);
-}
-
-.region-picker-option-native {
-  display: block;
-  margin-bottom: 0.1rem;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.78rem;
-}
-
-.status-row-metrics {
-  display: grid;
-  grid-template-columns: 3rem minmax(180px, 260px);
-  align-items: center;
-  gap: 0.85rem;
-  flex: none;
-}
-
-.status-row-track {
-  height: 0.65rem;
-  border-radius: 999px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.status-row-bar {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  border-radius: inherit;
-}
-
-.status-row-track {
-  transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.status-row-bar {
-  transition: filter 0.3s ease, box-shadow 0.3s ease;
-}
-
-.status-row-dot {
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
-}
-
-// The filtered status stands out: the others step back, its bar thickens and glows.
-.compatibility-status-legend {
-  .status-row {
-    transition: background 0.18s ease, opacity 0.3s ease;
-  }
-
-  &.has-active .status-row:not(.active) {
-    opacity: 0.45;
-
-    &:hover {
-      opacity: 0.8;
+:where(.compat-page) {
+    button {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        text-align: left;
     }
-  }
+}
 
-  .status-row.active {
-    .status-row-track {
-      height: 0.95rem;
+.compat-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.region-flag {
+    flex: none;
+    width: 18px;
+    height: 12px;
+    border-radius: 2px;
+    object-fit: cover;
+    box-shadow: 0 0 0 1px rgba($white, 0.12);
+}
+
+.compat-main {
+    grid-column: 5 / -1;
+    min-width: 0;
+    padding: 0;
+}
+
+// Introduction
+
+.compat-intro {
+    grid-column: 1 / span 4;
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
+
+    // A single long word in some languages, which has to end before the summary starts.
+    .page-title {
+        font-size: min(clamp(1.75rem, 1.2rem + 2vw, 2.75rem), 10.4cqi);
     }
 
-    .status-row-bar {
-      filter: brightness(1.15);
-      box-shadow: 0 0 0.9rem rgba(255, 255, 255, 0.25);
+    > p {
+        max-width: 30em;
+        margin: 20px 0 0;
+        color: $compat-muted;
+        font-size: 0.9375rem;
+        line-height: 1.75;
+        text-wrap: pretty;
     }
 
-    .status-row-dot {
-      transform: scale(1.35);
-      box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.14);
+    .compat-intro__updated {
+        padding-top: 16px;
+        border-top: 1px solid $compat-line;
+        color: $compat-faint;
+        font-size: 0.8125rem;
+
+        strong {
+            color: $white;
+            font-weight: 600;
+        }
     }
-  }
 }
 
-.status-row:hover .status-row-bar {
-  filter: brightness(1.2);
+// The shares as a ring. It takes the room that the text leaves beside the summary.
+
+.compat-ring {
+    flex: 1 1 15rem;
+    display: grid;
+    align-content: end;
+    min-height: 15rem;
+    margin-top: 32px;
+    container-type: size;
 }
 
-// Before the first bytes arrive, the empty tracks shimmer so the wait reads as progress.
-.compatibility-status-legend.is-waiting .status-row-track {
-  background: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.05) 0%,
-      rgba(255, 255, 255, 0.16) 50%,
-      rgba(255, 255, 255, 0.05) 100%
-    )
-    0 0 / 200% 100%;
-  animation: compat-waiting 1.4s linear infinite;
+.compat-ring__chart {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100cqw, 100cqh, 21rem);
+    aspect-ratio: 1;
+
+    svg {
+        grid-area: 1 / 1;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        rotate: -90deg;
+    }
+
+    circle {
+        fill: none;
+        stroke-width: 22;
+    }
 }
 
-@keyframes compat-waiting {
-  from {
-    background-position: 100% 0;
-  }
-
-  to {
-    background-position: -100% 0;
-  }
+.compat-ring__track {
+    stroke: rgba($white, 0.05);
 }
 
-@keyframes compat-rise {
-  from {
-    opacity: 0;
-    transform: translateY(0.6rem);
-  }
+.compat-ring__part {
+    // Only the part that is drawn, not the inside of the circle
+    pointer-events: stroke;
+    cursor: pointer;
+    transition:
+        opacity 0.3s,
+        stroke-width 0.35s $compat-ease;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .status-row,
-  .compatibility-game-card,
-  .compatibility-status-legend.is-waiting .status-row-track {
-    animation: none;
-  }
+.compat-ring__part--aside {
+    opacity: 0.35;
 }
 
-.compatibility-results-panel {
-  padding: 0;
+.compat-ring__part--focus {
+    stroke-width: 30;
 }
 
-.results-toolbar {
-  display: grid;
-  grid-template-columns: auto minmax(18rem, 28rem) auto;
-  align-items: end;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
-
-  h2 {
+.compat-ring__middle {
+    grid-area: 1 / 1;
+    display: grid;
+    justify-items: center;
+    max-width: 62%;
     margin: 0;
-  }
+    color: $compat-muted;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    text-align: center;
+    pointer-events: none;
 
-  p {
-    margin: 0.35rem 0 0;
-    color: rgba(255, 255, 255, 0.68);
-  }
+    strong {
+        color: $white;
+        font-size: 2.25rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+    }
 }
 
-.results-heading {
-  min-width: 0;
+#compatibility-results-heading:focus {
+    outline: none;
 }
 
-.sort-toolbar {
-  justify-content: flex-end;
+// Summary
+
+.compat-summary__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+    line-height: 1.4;
 }
 
-.compatibility-region-filter {
-  display: grid;
-  gap: 0.4rem;
-  margin-bottom: 1rem;
+.compat-summary__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
 }
 
-.region-filter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.45rem;
+.compat-summary__total {
+    color: $compat-muted;
+    font-variant-numeric: tabular-nums;
 }
 
-.filter-chip--region {
-  gap: 0.45rem;
+.compat-summary__figure {
+    margin: 32px 0 0 -0.035em;
+    font-size: clamp(4.5rem, 11vw, 9.5rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.74;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
 
-  &.active {
-    background: rgba(255, 255, 255, 0.16);
-    border-color: transparent;
-  }
+    small {
+        margin-left: 0.08em;
+        color: rgba($white, 0.58);
+        font-size: 0.5em;
+        letter-spacing: 0;
+    }
 }
 
-.compatibility-column-headings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--compatibility-status-col) var(--compatibility-report-col);
-  gap: 1.25rem;
-  padding: 0 0 0.55rem;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.compat-summary__bar {
+    display: flex;
+    height: 16px;
+    margin-top: 36px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: rgba($white, 0.07);
+
+    span {
+        flex: none;
+        box-shadow: inset -2px 0 $bg-color;
+    }
 }
 
-.compatibility-column-headings span:nth-child(2),
-.compatibility-column-headings span:nth-child(3) {
-  justify-self: start;
+// Until the first games arrive a light runs along the empty bar.
+.compat-summary--waiting .compat-summary__bar {
+    background: linear-gradient(90deg, rgba($white, 0.05), rgba($white, 0.18) 50%, rgba($white, 0.05)) 0 0 / 200% 100%;
+    animation: compat-waiting 1.4s linear infinite;
 }
 
-.compatibility-game-list {
-  display: grid;
-  border-top: 1px solid var(--compatibility-divider);
+.compat-legend {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        border-bottom: 1px solid $compat-line;
+        animation: compat-rise 0.6s $compat-ease backwards;
+        animation-delay: calc(var(--row-index, 0) * 60ms);
+    }
 }
 
-.compatibility-game-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--compatibility-status-col) var(--compatibility-report-col);
-  align-items: start;
-  gap: 1.25rem;
-  padding: 0.65rem 0;
-  border-radius: 0;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--compatibility-divider);
-  box-shadow: none;
-  transition: background 0.18s ease;
-  // Rows that appear after a filter change rise in, the first couple of dozen in turn.
-  animation: compat-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--card-index, 0) * 22ms);
+.compat-legend__row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 10px minmax(7rem, 9rem) minmax(0, 1fr) 3.25rem 4rem;
+    align-items: baseline;
+    column-gap: 14px;
+    width: 100%;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    transition: opacity 0.3s;
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.025);
-  }
+    .compat-page & {
+        padding: 12px 0;
+    }
+
+    // In the middle of the first line, however many the description takes
+    .compat-dot {
+        align-self: start;
+        margin-top: calc(0.75em - 5px);
+        transition: transform 0.35s $compat-ease;
+    }
+
+    strong {
+        font-weight: 600;
+    }
+
+    &:not(:disabled):hover,
+    &.active {
+        .compat-dot {
+            transform: scale(1.5);
+        }
+
+        .compat-legend__desc {
+            color: $white;
+        }
+    }
 }
 
-.compatibility-game-copy h3 {
-  margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.3;
+.compat-legend--filtered .compat-legend__row:not(.active, :hover, :focus-visible) {
+    opacity: 0.5;
+}
+
+.compat-legend__desc {
+    color: $compat-faint;
+    font-size: 0.875rem;
+    transition: color 0.2s;
+}
+
+.compat-legend__count,
+.compat-legend__share {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.compat-legend__count {
+    color: $compat-faint;
+}
+
+.compat-legend__share {
+    font-weight: 700;
+}
+
+// The share of the status, drawn along the line below its row.
+.compat-legend__line {
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    transform-origin: left;
+}
+
+// Messages
+
+.compat-message {
+    margin: 0;
+    padding: 40px 0;
+    color: $compat-muted;
+}
+
+.compat-message--loading {
+    margin-top: 56px;
+    border-top: 1px solid $compat-line;
+    animation: compat-breathe 1.6s ease-in-out infinite alternate;
+}
+
+.compat-message--error {
+    align-self: start;
+    padding: 20px 24px;
+    border: 1px solid rgba(255, 32, 32, 0.4);
+    border-radius: 16px;
+    background: rgba(255, 32, 32, 0.12);
+    color: $white;
+}
+
+// Filters
+
+.compat-browse {
+    margin-top: 72px;
+    padding-top: 40px;
+    border-top: 1px solid $compat-line;
+    scroll-margin-top: var(--nav-height);
+}
+
+.compat-filters {
+    position: sticky;
+    top: calc(var(--nav-height) + 24px);
+    grid-column: 1 / span 4;
+    align-self: start;
+    max-width: 22rem;
+    // Only scrolls on its own in a very low window. The padding leaves room for the focus rings.
+    max-height: calc(100dvh - var(--nav-height) - 40px);
+    margin: -6px;
+    padding: 6px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+}
+
+.compat-search {
+    position: relative;
+    display: block;
+
+    .icon {
+        position: absolute;
+        top: 50%;
+        left: 16px;
+        width: 18px;
+        height: 18px;
+        translate: 0 -50%;
+        color: $compat-faint;
+        transition: color 0.2s;
+        pointer-events: none;
+    }
+
+    input {
+        width: 100%;
+        height: 48px;
+        padding: 0 18px 0 46px;
+        border: 1px solid rgba($white, 0.22);
+        border-radius: 24px;
+        background: rgba($white, 0.04);
+        color: $white;
+        font-size: 1rem;
+        transition:
+            border-color 0.2s,
+            background-color 0.2s;
+
+        &::placeholder {
+            color: $compat-faint;
+        }
+
+        &:hover {
+            border-color: rgba($white, 0.4);
+        }
+
+        &:focus-visible {
+            border-color: $primary;
+            border-radius: 24px;
+            background: rgba($white, 0.07);
+            outline: 2px solid $primary;
+            outline-offset: 2px;
+        }
+    }
+
+    &:focus-within .icon {
+        color: $primary;
+    }
+}
+
+.compat-filters__group {
+    margin-top: 28px;
+
+    h2 {
+        margin: 0 0 8px;
+        color: $compat-faint;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        line-height: 1.5;
+    }
+}
+
+.compat-filter {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 36px;
+    color: $compat-muted;
+    font-size: 0.9375rem;
+    transition: color 0.2s;
+
+    .compat-dot,
+    .compat-filter__name {
+        transition: transform 0.35s $compat-ease;
+    }
+
+    &:hover,
+    &.active {
+        color: $white;
+
+        .compat-dot {
+            transform: scale(1.4);
+        }
+    }
+
+    &.active {
+        font-weight: 700;
+
+        .compat-filter__name {
+            transform: translateX(6px);
+        }
+    }
+}
+
+.compat-filter__count,
+.compat-chip__count {
+    color: $compat-faint;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.compat-filter__count {
+    margin-left: auto;
+}
+
+.compat-filters__regions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.compat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+        background-color 0.2s,
+        border-color 0.2s,
+        color 0.2s;
+
+    .compat-page & {
+        min-height: 36px;
+        padding: 4px 14px;
+        border: 1px solid rgba($white, 0.22);
+        border-radius: 18px;
+
+        &:hover {
+            border-color: $white;
+        }
+
+        &.active {
+            border-color: $white;
+            background: $white;
+            color: $bg-color;
+
+            .compat-chip__count {
+                color: rgba($bg-color, 0.7);
+            }
+        }
+    }
+}
+
+// Results
+
+.compat-results__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 24px;
+
+    h2 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+
+    p {
+        margin: 0;
+        color: $compat-muted;
+        font-variant-numeric: tabular-nums;
+    }
 }
 
 .online-only-icon {
-  display: inline-flex;
-  margin-left: 0.35rem;
-  vertical-align: -0.12em;
-  color: rgba(255, 255, 255, 0.7);
+    display: inline-flex;
+    margin-left: 0.35rem;
+    vertical-align: -0.12em;
+    color: $compat-muted;
 
-  svg {
-    width: 1em;
-    height: 1em;
-  }
+    svg {
+        width: 1em;
+        height: 1em;
+    }
 }
 
 // Online-only games listed but not counted, shown beside the game count.
 .online-only-count {
-  margin-left: 0.25rem;
-  white-space: nowrap;
+    white-space: nowrap;
 
-  .online-only-icon {
-    margin: 0 0.15rem 0 0.25rem;
-  }
-}
-
-.compatibility-game-native-name {
-  margin: 0.15rem 0 0;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 0.84rem;
-  line-height: 1.3;
-}
-
-.compatibility-game-ids {
-  margin: 0.15rem 0 0;
-  @include mono-font();
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.compatibility-game-flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.4rem;
-}
-
-.compatibility-flag-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.32rem 0.58rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.74rem;
-}
-
-.region-flag {
-  width: 18px;
-  height: 12px;
-  object-fit: cover;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-
-.compatibility-game-status {
-  display: grid;
-  justify-items: start;
-  align-self: start;
-  gap: 0.35rem;
-  min-width: 0;
-  justify-self: start;
-}
-
-.status-badge,
-.region-picker-option-status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 1.8rem;
-  padding: 0.28rem 0.72rem;
-  border-radius: 999px;
-  color: $white;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-shadow: none;
-}
-
-.report-trigger,
-.compatibility-dialog-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: 10px;
-  background: $primary;
-  color: $white;
-  font-weight: 700;
-  box-shadow: none;
-  transition: filter 0.18s ease, background 0.18s ease;
-
-  &:hover {
-    color: $white;
-    filter: brightness(1.04);
-  }
-}
-
-.report-trigger {
-  width: 100%;
-}
-
-.compatibility-dialog-close {
-  width: auto;
-  min-width: 7rem;
-}
-
-.compatibility-game-action {
-  align-self: start;
-  min-width: 0;
-  justify-self: start;
-  width: 100%;
-}
-
-.compatibility-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1050;
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  background: rgba(3, 8, 16, 0.68);
-  backdrop-filter: blur(12px);
-}
-
-.compatibility-dialog {
-  width: min(100%, 900px);
-  padding: 1.35rem;
-  border-radius: 0.5rem;
-  background: var(--compatibility-panel-strong);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.28);
-}
-
-.compatibility-dialog-header {
-  align-items: start;
-
-  h2 {
-    margin: 0.4rem 0 0;
-  }
-}
-
-.compatibility-dialog-copy {
-  margin: 0.9rem 0 1.2rem;
-}
-
-.region-picker-toolbar {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1px;
-  padding: 1px;
-  border-radius: 0.375rem;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.region-picker-option {
-  align-items: stretch;
-  flex-direction: column;
-  padding: 0.95rem;
-  background: rgba(255, 255, 255, 0.03);
-  color: $white;
-  transition: background 0.18s ease;
-
-  &:hover {
-    color: $white;
-    background: rgba(255, 255, 255, 0.07);
-  }
-}
-
-.region-picker-option-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.region-picker-option-id {
-  @include mono-font();
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.bg-nothing { background: rgba(255, 32, 32, 0.78); }
-.bg-bootable { background: rgba(160, 96, 255, 0.78); }
-.bg-intro { background: rgba(230, 50, 170, 0.78); }
-.bg-menu { background: rgba(80, 160, 250, 0.78); }
-.bg-ingame-minus { background: rgba(240, 160, 0, 0.78); }
-.bg-ingame-plus { background: rgba(255, 210, 80, 0.8); }
-.bg-playable { background: rgba(40, 170, 40, 0.8); }
-.bg-unknown { background: rgba(120, 120, 120, 0.78); }
-
-$compat-status-colors: ( 
-  nothing: rgba(255, 32, 32, 0.78),
-  bootable: rgba(160, 96, 255, 0.78),
-  intro: rgba(230, 50, 170, 0.78),
-  menu: rgba(80, 160, 250, 0.78),
-  ingame-minus: rgba(240, 160, 0, 0.78),
-  ingame-plus: rgba(255, 210, 80, 0.8),
-  playable: rgba(40, 170, 40, 0.8),
-  unknown: rgba(120, 120, 120, 0.78),
-  );
-
-.filter-chip {
-  @each $name, $color in $compat-status-colors {
-    &.bg-#{$name} {
-      background: rgba(255, 255, 255, 0.03);
-
-      &:hover {
-        background: rgba(255, 255, 255, 0.06);
-      }
-
-      &.active {
-        background: $color;
-        border-color: transparent;
-
-        strong {
-          color: $white;
-        }
-      }
+    .online-only-icon {
+        margin: 0 0.1rem 0 0.2rem;
     }
-  }
-  min-width: 0;
-  justify-content: flex-start;
 }
 
-.filter-chip--all {
-  background: rgba(255, 255, 255, 0.03);
+.compat-sorts {
+    display: flex;
+    gap: 24px;
+    margin-top: 20px;
+    border-bottom: 1px solid $compat-line;
+}
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.06);
-  }
+.compat-sort {
+    position: relative;
+    color: $compat-faint;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: color 0.2s;
 
-  &.active {
-    background: rgba(255, 255, 255, 0.16);
-    border-color: transparent;
-    color: $white;
-
-    strong {
-      color: $white;
+    .compat-page & {
+        padding: 10px 0;
     }
-  }
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 -1px;
+        height: 2px;
+        background: $primary;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.35s $compat-ease;
+    }
+
+    &:hover,
+    &.active {
+        color: $white;
+    }
+
+    &.active::after {
+        transform: none;
+    }
 }
 
-@media (max-width: 991px) {
-  .status-row {
-    align-items: stretch;
-    flex-direction: column;
-  }
+.compat-sort__direction {
+    display: inline-block;
+    min-width: 1ch;
+    color: $primary;
+}
 
-  .status-row-copy {
+.compat-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.compat-game {
     display: grid;
-    gap: 0.25rem;
-  }
-
-  .status-row-metrics {
-    grid-template-columns: 3rem 1fr;
-    width: 100%;
-  }
-
-  .compatibility-column-headings {
-    display: none;
-  }
-
-  .compatibility-filter-strip {
-    justify-content: flex-start;
-  }
-
-  .results-toolbar {
-    grid-template-columns: 1fr;
-    align-items: stretch;
-  }
-
-  .sort-toolbar {
-    justify-content: flex-start;
-  }
-
-  .compatibility-game-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "main   status" "main   action";
-    column-gap: 1rem;
-    row-gap: 0.45rem;
+    grid-template-columns: minmax(0, 1fr) 11rem auto;
     align-items: center;
-    padding: 0.8rem 0;
-  }
+    column-gap: 24px;
+    padding: 16px 0;
+    border-bottom: 1px solid $compat-line;
+    h3 {
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: -0.01em;
+    }
 
-  .compatibility-game-main {
-    grid-area: main;
-  }
+    .compat-dot {
+        transition: transform 0.35s $compat-ease;
+    }
 
-  .compatibility-game-status {
-    grid-area: status;
-    justify-self: end;
-    align-self: start;
-    justify-items: end;
-    text-align: right;
-  }
-
-  .compatibility-game-action {
-    grid-area: action;
-    justify-self: end;
-    align-self: end;
-    width: auto;
-  }
-
-  .report-trigger {
-    width: auto;
-  }
-
-  .compatibility-game-status,
-  .compatibility-game-action {
-    justify-items: start;
-  }
+    &:hover .compat-dot {
+        transform: scale(1.5);
+    }
 }
 
-@media (max-width: 767px) {
-  #compatibility.compatibility-page {
-    padding: 3.75rem 0 4.5rem;
-  }
+.compat-game--first {
+    animation: compat-rise 0.5s $compat-ease calc(var(--card-index) * 28ms) backwards;
+}
 
-  .compatibility-dialog {
-    padding: 1.1rem;
-  }
+.compat-game__native {
+    margin: 2px 0 0;
+    color: $compat-muted;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
 
-  .compatibility-filter-strip,
-  .sort-toolbar {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
+.compat-game__releases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 6px 0 0;
+    padding: 0;
+    color: $compat-faint;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    list-style: none;
 
-  .filter-chip,
-  .sort-chip {
-    width: 100%;
-  }
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-variant-numeric: tabular-nums;
+        @include mono-font();
+    }
+}
 
-  .region-filter-chips .filter-chip {
-    width: auto;
-  }
+.compat-game__status {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
 
-  .compatibility-update-pill,
-  .results-toolbar,
-  .compatibility-dialog-header {
-    width: 100%;
-    flex-direction: column;
+    small {
+        display: block;
+        color: $compat-faint;
+        font-size: 0.8125rem;
+        font-weight: 500;
+    }
+}
+
+.compat-report {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: $white;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 0.2s;
+
+    .compat-page & {
+        min-height: 36px;
+        padding: 6px 15px;
+        border-radius: 18px;
+        background: $primary;
+        text-align: center;
+    }
+
+    .icon {
+        width: 15px;
+        height: 15px;
+        transition: transform 0.35s $compat-ease;
+    }
+
+    .compat-page &:hover {
+        background: #ff7a5c;
+        color: $white;
+
+        .icon {
+            transform: translate(2px, -2px);
+        }
+    }
+}
+
+// Lines where the rows will be
+.compat-list__space {
+    background: repeating-linear-gradient(transparent 0 81px, $compat-line 81px 82px);
+    overflow-anchor: none;
+}
+
+// Choosing the report of one region
+
+.compat-dialog {
+    width: min(100% - 32px, 640px);
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid $compat-line;
+    border-radius: 24px;
+    background: #202020;
+    color: $white;
+
+    &::backdrop {
+        background: rgba($black, 0.7);
+        backdrop-filter: blur(6px);
+    }
+
+    &[open] {
+        animation: compat-rise 0.4s $compat-ease;
+    }
+
+    p {
+        margin: 8px 0 0;
+        color: $compat-muted;
+        font-size: 0.9375rem;
+    }
+}
+
+.compat-dialog__body {
+    padding: 28px 32px 20px;
+}
+
+.compat-dialog__head {
+    display: flex;
     align-items: start;
-  }
+    justify-content: space-between;
+    gap: 16px;
+
+    h2 {
+        margin: 0;
+        font-size: 1.5rem;
+        line-height: 1.3;
+    }
 }
 
-.compatibility-list-sentinel {
-  height: 1px;
+.compat-dialog__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -4px -8px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba($white, 0.08);
+    color: $white;
+    transition: background-color 0.2s;
+
+    &:hover {
+        background: $primary;
+    }
+
+    &:focus-visible {
+        border-radius: 50%;
+    }
+}
+
+.compat-dialog__regions {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        border-top: 1px solid $compat-line;
+    }
+
+    a {
+        display: grid;
+        grid-template-columns: 18px 3.25rem minmax(0, 1fr) auto 18px;
+        align-items: center;
+        column-gap: 14px;
+        padding: 14px 0;
+        color: $white;
+        text-decoration: none;
+
+        .icon {
+            width: 18px;
+            height: 18px;
+            color: $primary;
+            transition: transform 0.35s $compat-ease;
+        }
+
+        &:hover .icon {
+            transform: translate(3px, -3px);
+        }
+    }
+}
+
+.compat-dialog__id {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    @include mono-font();
+
+    small {
+        display: block;
+        color: $compat-muted;
+        font-size: 0.8125rem;
+        @include sans-serif-font();
+    }
+}
+
+@keyframes compat-waiting {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: -100% 0;
+    }
+}
+
+@keyframes compat-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+@keyframes compat-breathe {
+    to {
+        opacity: 0.5;
+    }
+}
+
+@media (max-width: $compact) {
+    .compat-intro,
+    .compat-main {
+        grid-column: 1 / -1;
+    }
+
+    // The text on the left, the ring on the right of it
+    .compat-intro {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 15rem;
+        grid-template-rows: auto auto 1fr;
+        column-gap: 48px;
+
+        > :not(.compat-ring) {
+            grid-column: 1;
+        }
+
+        > p {
+            max-width: none;
+        }
+
+        > .compat-intro__updated {
+            align-self: start;
+        }
+    }
+
+    .compat-ring {
+        grid-area: 1 / 2 / -1 / 3;
+        align-content: center;
+        margin: 0;
+    }
+
+    .compat-summary {
+        margin-top: 48px;
+    }
+
+    .compat-message--error {
+        margin-top: 32px;
+    }
+
+    // The filters stand above the list, in rows that scroll sideways where they do not fit.
+    .compat-filters {
+        position: static;
+        grid-column: 1 / -1;
+        max-width: none;
+        max-height: none;
+        min-width: 0;
+        margin: 0 0 40px;
+        padding: 0;
+        overflow: visible;
+    }
+
+    .compat-filters__group {
+        margin-top: 20px;
+    }
+
+    .compat-filters__statuses,
+    .compat-filters__regions {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        margin-inline: calc(var(--page-margin) * -1);
+        padding: 4px var(--page-margin);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .compat-filters__statuses .compat-filter,
+    .compat-chip {
+        flex: none;
+    }
+
+    .compat-filters__statuses .compat-filter {
+        gap: 8px;
+        width: auto;
+        min-height: 38px;
+        padding: 4px 14px;
+        border: 1px solid rgba($white, 0.22);
+        border-radius: 19px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        white-space: nowrap;
+
+        &.active {
+            border-color: $white;
+            background: $white;
+            color: $bg-color;
+
+            .compat-filter__name {
+                transform: none;
+            }
+
+            .compat-filter__count {
+                color: rgba($bg-color, 0.7);
+            }
+
+            .bg-all {
+                background: rgba($bg-color, 0.6);
+            }
+        }
+    }
+
+    .compat-filter__count {
+        margin-left: 0;
+    }
+}
+
+// A phone has no room to spare, and the bar and the legend say it all.
+@media (max-width: $phone) {
+    .compat-intro {
+        display: block;
+    }
+
+    .compat-ring {
+        display: none;
+    }
+}
+
+@media (max-width: $phone) {
+    .compat-summary__figure {
+        margin-top: 24px;
+    }
+
+    .compat-summary__bar {
+        height: 14px;
+        margin-top: 26px;
+    }
+
+    .compat-legend__row {
+        grid-template-columns: 10px minmax(0, 1fr) auto 3.75rem;
+        row-gap: 2px;
+    }
+
+    .compat-legend__desc {
+        grid-area: 2 / 2 / auto / span 3;
+        font-size: 0.8125rem;
+    }
+
+    .compat-browse {
+        margin-top: 48px;
+        padding-top: 28px;
+    }
+
+    .compat-game {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 12px;
+    }
+
+    .compat-game__main {
+        grid-column: 1 / -1;
+    }
+
+    .compat-dialog__body {
+        padding: 22px 20px 12px;
+    }
+
+    .compat-dialog__regions a {
+        grid-template-columns: 18px minmax(0, 1fr) auto 18px;
+        row-gap: 4px;
+    }
+
+    .compat-dialog__id {
+        grid-area: 2 / 2 / auto / span 2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .compat-legend li,
+    .compat-game,
+    .compat-message--loading,
+    .compat-summary--waiting .compat-summary__bar,
+    .compat-dialog[open] {
+        animation: none;
+    }
+
+    .compat-page *,
+    .compat-page *::before,
+    .compat-page *::after {
+        transition: none !important;
+    }
 }
