@@ -1,10 +1,16 @@
 <script lang="ts">
-    import { asset, resolve } from "$app/paths";
+    import { tick } from "svelte";
+    import { afterNavigate } from "$app/navigation";
+    import { resolve } from "$app/paths";
     import CompositeMeta from "#lib/components/CompositeMeta.svelte";
+    import Icon from "#lib/components/Icon.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
     import { m } from "#lib/paraglide/messages.js";
     import { reveal } from "#lib/actions/reveal.js";
 
+    let list: HTMLDivElement | null = $state(null);
+    /** How many answers were opened so far. The ball rolls once for each. */
+    let turns = $state(0);
     let copiedId = $state("");
     let copiedTimer: number | undefined;
 
@@ -15,6 +21,41 @@
         copiedId = id;
         window.clearTimeout(copiedTimer);
         copiedTimer = window.setTimeout(() => (copiedId = ""), 1800);
+    }
+
+    /** Opens the question a link points at. It opens at once, so that there is room to scroll to it. */
+    async function openLinked() {
+        // The layout scrolls to the top after a navigation, this has to come after that.
+        await tick();
+
+        const id = window.location.hash.slice(1);
+        const entry = [...(list?.querySelectorAll("details") ?? [])].find((details) => details.id === id);
+
+        if (!entry) {
+            return;
+        }
+
+        // Neither the opening nor the coming in of the row may move it any more once it is reached.
+        entry.closest(".faq-item")?.classList.remove("reveal");
+        entry.classList.add("faq-entry--linked");
+        entry.open = true;
+        entry.scrollIntoView({ behavior: "instant" });
+        entry.classList.remove("faq-entry--linked");
+    }
+
+    afterNavigate(openLinked);
+
+    /**
+     * The question of an open entry stays in sight below the navbar. Closing from there goes back
+     * to the start of the entry, or the page would be left somewhere further down the list.
+     */
+    function keepInPlace(event: MouseEvent & { currentTarget: HTMLElement }) {
+        const entry = event.currentTarget.closest("details");
+        const edge = event.currentTarget.getBoundingClientRect().top;
+
+        if (entry?.open && entry.getBoundingClientRect().top < edge - 1) {
+            entry.scrollIntoView({ behavior: "instant" });
+        }
     }
 
     const faqItems = [
@@ -302,6 +343,8 @@
     ] as const;
 </script>
 
+<svelte:window onhashchange={openLinked} />
+
 <svelte:head>
     <title>Vita3K - {m.nav_faqs()}</title>
 </svelte:head>
@@ -312,68 +355,57 @@
     content="Vita3K frequently asked questions"
 />
 
-<section class="page-route faq-page text-white">
-    <div class="container">
+<!-- Only written in English, whatever language the rest of the page is in -->
+<section class="page-route page faq-page" lang="en">
+    <div class="site-wrap">
         <PageHeader title="FAQs" description="Frequently asked questions." />
 
-        <div class="list">
-            {#each faqItems as item (faqItems.indexOf(item))}
-                <article class="entry" use:reveal>
-                    <div class="question-row">
-                        <img
-                            class="label"
-                            src={asset("img/icons/faq-question.svg")}
-                            alt=""
-                            aria-hidden="true"
-                        />
-                        <h2 id={item.id}>
-                            {item.question}
-                            <button
-                                class="link-btn"
-                                class:copied={copiedId === item.id}
-                                onclick={() => copyLink(item.id)}
-                                aria-label="Copy link to this section"
-                                title="Copy link"
-                            >
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="16"
-                                    height="16"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
-                                    />
-                                    <path
-                                        d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
-                                    />
-                                </svg>
-                                {#if copiedId === item.id}
-                                    <span>Copied</span>
-                                {/if}
-                            </button>
-                        </h2>
-                    </div>
+        <div class="faq-body site-grid">
+            <!-- The ball of this page on the home screen. It rolls from ? to ! while an answer is open. -->
+            <div class="faq-ball" style="--turns: {turns}" aria-hidden="true">
+                <svg class="faq-ball__question" viewBox="0 0 48 48">
+                    <path d="M17 18.5a7 7 0 1 1 10.7 6c-2.4 1.4-3.7 2.7-3.7 5.3M24 36.8v.1" />
+                </svg>
+                <svg class="faq-ball__answer" viewBox="0 0 48 48">
+                    <path d="M24 11.5v17M24 36.8v.1" />
+                </svg>
+            </div>
 
-                    <div class="answer-row">
-                        <img
-                            class="label"
-                            src={asset("img/icons/faq-answer.svg")}
-                            alt=""
-                            aria-hidden="true"
-                        />
-                        <div class="answer">
-                            {@html item.answer}
-                        </div>
-                    </div>
-                </article>
-            {/each}
+            <div class="faq-list" bind:this={list}>
+                {#each faqItems as item, index (item.id)}
+                    <article class="faq-item" use:reveal={index < 9 ? index * 45 : 0}>
+                        <details
+                            class="faq-entry"
+                            id={item.id}
+                            ontoggle={(event) => (turns += Number(event.currentTarget.open))}
+                        >
+                            <summary onclick={keepInPlace}>
+                                <h2>{item.question}</h2>
+                                <span class="faq-entry__toggle"><Icon name="plus" /></span>
+                            </summary>
+
+                            <div class="faq-answer">
+                                <!-- eslint-disable-next-line svelte/no-at-html-tags -- the answers above, nothing from outside -->
+                                {@html item.answer}
+                            </div>
+                        </details>
+
+                        <button
+                            type="button"
+                            class="faq-link"
+                            class:faq-link--copied={copiedId === item.id}
+                            onclick={() => copyLink(item.id)}
+                            aria-label="Copy link to this section"
+                            title="Copy link"
+                        >
+                            <Icon name={copiedId === item.id ? "check" : "link"} />
+                            {#if copiedId === item.id}
+                                <span role="status">Copied</span>
+                            {/if}
+                        </button>
+                    </article>
+                {/each}
+            </div>
         </div>
     </div>
 </section>

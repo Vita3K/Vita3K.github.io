@@ -1,410 +1,949 @@
 // Styling for the quickstart page
 
-.qs-section {
-    padding: clamp(3rem, 6vw, 4.5rem) 0;
-    background-color: $gray-900;
-    scroll-margin-top: 4rem;
+$qs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+$qs-line: rgba($white, 0.14);
+$qs-muted: rgba($white, 0.74);
+$qs-faint: rgba($white, 0.62);
 
-    + .qs-section {
-        border-top: 1px solid rgba($white, 0.05);
+.qs-page {
+    // Lets a path or a long word break instead of widening the page on a phone.
+    overflow-wrap: anywhere;
+
+    // The sections stand in the page's grid and keep their own distances.
+    section {
+        padding: 0;
+    }
+
+    p {
+        margin: 0;
     }
 
     code {
-        padding: 0.1rem 0.42rem;
-        border: 1px solid rgba($white, 0.08);
-        border-radius: 0.4rem;
-        background: rgba($white, 0.05);
+        padding: 0.12em 0.42em;
+        border-radius: 6px;
+        background: rgba($white, 0.08);
         color: #ffcbb8;
         font-size: 0.88em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
     }
 
-    a:not(.qs-step):not(.qs-card) {
+    p a,
+    .answer a {
         text-decoration-thickness: 1px;
         text-underline-offset: 0.2em;
+    }
+
+    // Bootstrap's red is too dark for this ground.
+    .text-danger {
+        color: #ff8d78 !important;
     }
 }
 
 .qs-heading {
-    margin: 0 0 0.75rem;
-    font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+    margin: 0;
+    font-size: 1.75rem;
     font-weight: 800;
-    letter-spacing: -0.03em;
-    text-align: center;
+    line-height: 1.25;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    hyphens: auto;
+
+    &:lang(ja),
+    &:lang(zh) {
+        letter-spacing: -0.01em;
+        font-feature-settings: "palt";
+    }
 }
 
-.qs-heading--small {
-    margin-bottom: 1.75rem;
-    font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+.qs-first,
+.qs-page .accordion-item {
+    scroll-margin-top: calc(var(--nav-height) + 32px);
 }
 
-.qs-heading--sub {
-    margin-top: 3rem;
-    margin-bottom: 1.25rem;
-    font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+.qs-subheading {
+    margin: 64px 0 0;
+    font-size: 1.375rem;
+    line-height: 1.3;
+
+    + .qs-lead {
+        margin-top: 10px;
+    }
 }
 
 .qs-lead {
-    max-width: 46rem;
-    margin: 0 auto 2.25rem;
-    color: rgba($white, 0.68);
-    text-align: center;
+    color: $qs-muted;
+    line-height: 1.7;
     text-wrap: pretty;
-}
 
-// Five step overview
-
-.qs-steps-section {
-    padding-top: 1rem;
-}
-
-.qs-steps {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.85rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: none;
-
-    li {
-        position: relative;
-    }
-
-    // A thin line joins the steps on wide screens.
-    li:not(:last-child)::after {
-        content: "";
-        position: absolute;
-        top: 2.35rem;
-        right: -0.85rem;
-        width: 0.85rem;
-        height: 2px;
-        background: rgba($primary, 0.4);
-    }
-
-    @media (max-width: 991.98px) {
-        grid-template-columns: 1fr;
-
-        li:not(:last-child)::after {
-            display: none;
-        }
+    .qs-page & {
+        margin-top: 16px;
     }
 }
 
-.qs-step {
-    display: grid;
-    gap: 0.4rem;
-    height: 100%;
-    padding: 1.25rem;
-    border: 1px solid rgba($white, 0.08);
-    border-radius: 1rem;
-    background: rgba($white, 0.03);
-    color: $white;
-    text-decoration: none;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, background-color 0.3s ease;
-
-    strong {
-        font-size: 1rem;
-        line-height: 1.3;
-    }
-
-    span:last-child {
-        color: rgba($white, 0.58);
-        font-size: 0.86rem;
-        line-height: 1.5;
-    }
-
-    &:hover {
-        color: $white;
-        transform: translateY(-3px);
-        border-color: rgba($primary, 0.55);
-        background: rgba($primary, 0.06);
-
-        .qs-step__number {
-            background: $primary;
-            color: $white;
-        }
-    }
-
-    @media (max-width: 991.98px) {
-        grid-template-columns: auto minmax(0, 1fr);
-        column-gap: 1rem;
-        align-items: center;
-
-        .qs-step__number {
-            grid-row: span 2;
-        }
-    }
+.qs-body {
+    grid-column: 5 / -1;
+    min-width: 0;
 }
 
-.qs-step__number {
-    display: grid;
-    place-items: center;
-    width: 2.2rem;
-    height: 2.2rem;
-    margin-bottom: 0.4rem;
-    border-radius: 50%;
-    background: rgba($primary, 0.14);
-    color: $primary;
-    font-weight: 800;
-    transition: background-color 0.3s ease, color 0.3s ease;
-
-    @media (max-width: 991.98px) {
-        margin-bottom: 0;
-    }
-}
-
-// Cards
-
-.qs-grid {
-    display: grid;
-    gap: 1rem;
-}
-
-.qs-grid--2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.qs-grid--3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (max-width: 767.98px) {
-    .qs-grid--2,
-    .qs-grid--3 {
-        grid-template-columns: 1fr;
-    }
-}
-
-.qs-card {
-    padding: 1.5rem;
-    border: 1px solid rgba($white, 0.08);
-    border-radius: 1.1rem;
-    background: rgba($white, 0.03);
-    color: rgba($white, 0.76);
-
-    p {
-        margin: 0;
-    }
-
-    p + p {
-        margin-top: 0.9rem;
-    }
-}
-
-.qs-card--accent {
-    border-color: rgba($primary, 0.45);
-    background:
-        radial-gradient(ellipse 80% 60% at 100% 0%, rgba($primary, 0.12), transparent 70%),
-        rgba($white, 0.03);
-}
-
-.qs-card--note {
-    margin-top: 1.5rem;
-    border-left: 3px solid $primary;
-}
-
-.qs-card--prose {
-    line-height: 1.8;
-}
-
-.qs-card--row {
-    display: flex;
-    gap: 1rem;
-    align-items: flex-start;
-
-    .qs-card__icon {
-        flex: none;
-        margin-bottom: 0;
-    }
-}
-
-.qs-card--link {
-    display: block;
-    text-decoration: none;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
-
-    .qs-card__title span {
-        display: inline-block;
-        color: $primary;
-        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    &:hover {
-        color: rgba($white, 0.76);
-        transform: translateY(-3px);
-        border-color: rgba($primary, 0.55);
-
-        .qs-card__title span {
-            transform: translateX(4px);
-        }
-    }
-}
-
-.qs-card__icon {
-    display: inline-grid;
-    place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    margin-bottom: 1rem;
-    border-radius: 0.8rem;
-    background: rgba($primary, 0.12);
-    color: $primary;
-}
-
-.qs-card__title {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0 0 0.6rem;
-    color: $white;
-    font-size: 1.1rem;
-    font-weight: 700;
-
-    i {
-        color: $primary;
-    }
-}
-
-.qs-reqs {
-    display: grid;
-    gap: 0.6rem;
-    margin: 0.75rem 0 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-        display: flex;
-        align-items: center;
-        gap: 0.9rem;
-        padding: 0.7rem 0.85rem;
-        border-radius: 0.75rem;
-        background: rgba($white, 0.03);
-        color: $white;
-    }
-
-    // Tints the icon set to the brand orange.
-    img {
-        flex: none;
-        width: 1.9rem;
-        height: 1.9rem;
-        object-fit: contain;
-        filter: invert(48%) sepia(95%) saturate(2625%) hue-rotate(338deg) brightness(100%) contrast(89%);
-    }
-}
-
-// Firmware steps
-
-.qs-timeline {
+// The number of a step, in the list and at the head of its section. Lights up once it is reached.
+.qs-number {
     position: relative;
     display: grid;
-    gap: 1rem;
-    max-width: 50rem;
-    margin: 0 auto;
-    padding: 0;
-    list-style: none;
-    counter-reset: qs-timeline;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px rgba($white, 0.3);
+    color: $qs-muted;
+    font-size: 0.875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: 0;
+    transition: color 0.3s;
 
-    li {
-        position: relative;
-        padding: 1.1rem 1.25rem 1.1rem 4rem;
-        border: 1px solid rgba($white, 0.08);
-        border-radius: 1rem;
-        background: rgba($white, 0.03);
-        color: rgba($white, 0.78);
-        counter-increment: qs-timeline;
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: 50%;
+        background: $primary;
+        transform: scale(0.4);
+        opacity: 0;
+        transition:
+            transform 0.5s $qs-ease,
+            opacity 0.3s;
+    }
+
+    &::after {
+        background: none;
+        box-shadow: 0 0 0 2px $primary;
+        transition: none;
+    }
+
+    .is-reached > &,
+    .is-reached > a &,
+    .qs-bar & {
+        box-shadow: none;
+        color: $white;
 
         &::before {
-            content: counter(qs-timeline);
-            position: absolute;
-            top: 1rem;
-            left: 1.1rem;
-            display: grid;
-            place-items: center;
-            width: 1.9rem;
-            height: 1.9rem;
-            border-radius: 50%;
-            background: $primary;
-            color: $white;
-            font-size: 0.9rem;
-            font-weight: 800;
-        }
-
-        p {
-            margin: 0;
-        }
-    }
-
-    + .qs-card--note {
-        max-width: 50rem;
-        margin-inline: auto;
-    }
-}
-
-// Dumping guides
-
-.qs-dump-methods {
-    margin-top: 1rem;
-}
-
-// Troubleshooting
-
-.qs-troubles {
-    display: grid;
-    gap: 0.75rem;
-    max-width: 50rem;
-    margin: 0 auto;
-}
-
-.qs-trouble {
-    border: 1px solid rgba($white, 0.08);
-    border-radius: 1rem;
-    background: rgba($white, 0.03);
-    transition: border-color 0.3s ease;
-
-    &[open] {
-        border-color: rgba($primary, 0.4);
-    }
-
-    summary {
-        display: flex;
-        align-items: center;
-        gap: 0.85rem;
-        padding: 1rem 1.25rem;
-        color: $white;
-        font-weight: 700;
-        cursor: pointer;
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-
-        i {
-            color: $primary;
+            transform: none;
+            opacity: 1;
         }
 
         &::after {
-            content: "+";
-            margin-left: auto;
-            color: rgba($white, 0.5);
-            font-size: 1.3rem;
-            font-weight: 400;
-            line-height: 1;
-            transition: transform 0.3s ease;
+            animation: qs-ring 0.9s $qs-ease;
+        }
+    }
+}
+
+@keyframes qs-ring {
+    from {
+        opacity: 0.9;
+        transform: none;
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(1.5);
+    }
+}
+
+// The path: the list of steps on the left stays while the steps pass by on the right
+
+.qs-path {
+    padding-top: 56px;
+}
+
+.qs-steps {
+    position: sticky;
+    top: calc(var(--nav-height) + 40px);
+    grid-column: 1 / span 4;
+    align-self: start;
+    // Only scrolls on its own in a very low window. The padding leaves room for the rings.
+    max-height: calc(100dvh - var(--nav-height) - 48px);
+    margin: -10px;
+    padding: 10px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+}
+
+.qs-steps__list {
+    max-width: 24rem;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.qs-steps__item {
+    position: relative;
+    isolation: isolate;
+
+    &:not(:last-child) {
+        padding-bottom: 28px;
+    }
+
+    // The line from this number to the next, and the part of it that has been read.
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 38px auto 6px 15px;
+        width: 2px;
+        border-radius: 1px;
+        background: rgba($white, 0.16);
+    }
+
+    &:last-child::before,
+    &:last-child::after {
+        bottom: 0;
+    }
+
+    &::after {
+        background: $primary;
+        transform: scaleY(var(--read, 0));
+        transform-origin: top;
+    }
+
+    a {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr);
+        column-gap: 18px;
+        color: $qs-muted;
+        text-decoration: none;
+    }
+
+    .qs-number {
+        grid-row: 1 / span 2;
+        align-self: start;
+    }
+
+    strong {
+        padding-top: 4px;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.4;
+        transform-origin: left;
+        transition:
+            color 0.3s,
+            transform 0.5s $qs-ease;
+    }
+
+    a:hover strong,
+    &.is-current strong {
+        color: $white;
+    }
+
+    a:hover strong {
+        transform: translateX(4px);
+    }
+
+    &.is-current strong {
+        font-weight: 700;
+    }
+
+    &.is-current .qs-steps__desc {
+        color: rgba($white, 0.86);
+    }
+}
+
+.qs-steps__desc {
+    margin-top: 4px;
+    color: $qs-faint;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+    transition: color 0.3s;
+}
+
+.qs-bar {
+    display: none;
+}
+
+.qs-step {
+    scroll-margin-top: calc(var(--nav-height) + 40px);
+
+    + .qs-step {
+        margin-top: 80px;
+        border-top: 1px solid $qs-line;
+        scroll-margin-top: calc(var(--nav-height) - 1px);
+
+        .qs-page & {
+            padding-top: 56px;
+        }
+    }
+}
+
+.qs-step__heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 16px;
+    isolation: isolate;
+
+    .qs-number {
+        margin-top: 1px;
+    }
+}
+
+.qs-download {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 32px;
+    margin-top: 28px;
+
+    .btn .icon {
+        overflow: visible;
+    }
+
+    .btn:hover .icon {
+        animation: qs-drop 0.7s $qs-ease;
+    }
+}
+
+.qs-download__systems {
+    display: flex;
+    gap: 22px;
+    color: $qs-faint;
+    font-size: 1.375rem;
+    line-height: 1;
+
+    i {
+        transition:
+            color 0.3s,
+            transform 0.5s $qs-ease;
+
+        @for $i from 2 through 4 {
+            &:nth-child(#{$i}) {
+                transition-delay: #{($i - 1) * 60}ms;
+            }
         }
     }
 
-    &[open] summary::after {
-        transform: rotate(45deg);
+    .btn:hover + & i {
+        color: $white;
+        transform: translateY(-4px);
+    }
+}
+
+// Line drawings beside the rows. The orange part is the one that moves.
+
+.qs-glyph {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    overflow: visible;
+    fill: none;
+    stroke: rgba($white, 0.86);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.qs-glyph__moving {
+    --from: translateY(-6px);
+
+    stroke: $primary;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+        transform 0.8s $qs-ease calc(var(--reveal-delay, 0ms) + 0.35s),
+        opacity 0.4s calc(var(--reveal-delay, 0ms) + 0.35s);
+
+    .qs-glyph--screen & {
+        --from: rotate(-120deg) scale(0.4);
+    }
+
+    .qs-glyph--modules & {
+        --from: translate(5px, -5px);
+    }
+
+    .qs-glyph--controls &,
+    .qs-glyph--list & {
+        --from: translateX(-5px);
+    }
+
+    .qs-glyph--question & {
+        --from: rotate(-40deg);
+    }
+
+    .reveal:not(.reveal--visible) & {
+        opacity: 0;
+        transform: var(--from);
+    }
+
+    :is(li, .qs-note):hover & {
+        animation: qs-settle 0.8s $qs-ease;
+    }
+}
+
+@keyframes qs-settle {
+    from {
+        opacity: 0;
+        transform: var(--from);
+    }
+}
+
+@keyframes qs-drop {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}
+
+// Hardware
+
+.qs-specs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    margin-top: 32px;
+}
+
+.qs-specs__list {
+    padding: 24px 0 10px;
+
+    h3 {
+        margin: 0;
+        font-size: 1.0625rem;
+        line-height: 1.4;
+    }
+
+    ul {
+        margin: 16px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 56px;
+        padding: 10px 0;
+        border-top: 1px solid $qs-line;
+        font-size: 0.9375rem;
+        line-height: 1.5;
+    }
+
+    // Tints the drawings to the brand orange.
+    img {
+        flex: none;
+        width: 32px;
+        height: 26px;
+        object-fit: contain;
+        filter: invert(48%) sepia(95%) saturate(2625%) hue-rotate(338deg) brightness(100%) contrast(89%);
+        transition: transform 0.5s $qs-ease;
+    }
+
+    li:hover img {
+        transform: scale(1.18);
+    }
+}
+
+// The one to aim for stands out.
+.qs-specs__list--recommended {
+    padding-inline: 24px;
+    border-radius: 20px;
+    background: rgba($white, 0.05);
+}
+
+// Rows of a drawing, a name and what there is to say about it
+
+.qs-rows {
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        position: relative;
+        display: grid;
+        grid-template-columns: 28px minmax(0, 4fr) minmax(0, 7fr);
+        align-items: start;
+        column-gap: 20px;
+        padding: 22px 0;
+
+        // A hairline that is drawn as the row comes into view.
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto;
+            height: 1px;
+            background: $qs-line;
+            transform-origin: left;
+            transition: transform 1.1s $qs-ease var(--reveal-delay, 0ms);
+        }
+
+        &.reveal:not(.reveal--visible)::before {
+            transform: scaleX(0);
+        }
+    }
+
+    .fab {
+        width: 28px;
+        color: rgba($white, 0.86);
+        font-size: 1.5rem;
+        line-height: 28px;
+        text-align: center;
     }
 
     p {
-        margin: 0;
-        padding: 0 1.25rem 1.15rem 3.3rem;
-        color: rgba($white, 0.74);
+        color: $qs-muted;
+        font-size: 0.9375rem;
+        line-height: 1.7;
+        text-wrap: pretty;
+    }
+}
+
+.qs-rows__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+}
+
+// Firmware
+
+.qs-tasks {
+    margin: 28px 0 0;
+    padding: 0;
+    border-bottom: 1px solid $qs-line;
+    list-style: none;
+    counter-reset: qs-task;
+
+    li {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        column-gap: 20px;
+        padding: 18px 0;
+        border-top: 1px solid $qs-line;
+        line-height: 1.7;
+        counter-increment: qs-task;
+
+        &::before {
+            content: counter(qs-task);
+            color: $primary;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+        }
+    }
+
+    p {
+        color: rgba($white, 0.86);
+        text-wrap: pretty;
+    }
+}
+
+.qs-note {
+    display: flex;
+    gap: 20px;
+    margin-top: 32px;
+    padding: 26px 28px;
+    border-radius: 20px;
+    background: rgba($white, 0.05);
+
+    h3 {
+        margin: 0 0 8px;
+        font-size: 1.0625rem;
+        line-height: 1.5;
+    }
+
+    p {
+        color: $qs-muted;
+        font-size: 0.9375rem;
+        line-height: 1.75;
+        text-wrap: pretty;
+    }
+}
+
+// Dumping
+
+.qs-prose {
+    margin-top: 20px;
+
+    p {
+        color: $qs-muted;
+        line-height: 1.75;
+        text-wrap: pretty;
+
+        + p {
+            margin-top: 18px;
+        }
+
+        &:first-child {
+            color: $white;
+            font-size: 1.125rem;
+            line-height: 1.65;
+        }
+    }
+}
+
+.qs-paths {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        padding: 12px 0;
+        border-top: 1px solid $qs-line;
+        font-size: 0.9375rem;
+        line-height: 1.6;
+
+        &:last-child {
+            border-bottom: 1px solid $qs-line;
+        }
+    }
+}
+
+.qs-guides {
+    margin-top: 28px;
+}
+
+// After the last step
+
+.qs-after {
+    margin-top: 96px;
+    border-top: 1px solid $qs-line;
+    scroll-margin-top: calc(var(--nav-height) - 1px);
+
+    .qs-page & {
+        padding-top: 56px;
+    }
+
+    > .qs-heading {
+        grid-column: 1 / span 4;
+    }
+
+    .accordion-item:first-of-type {
+        margin-top: -14px;
+        border-top: 0;
     }
 }
 
 .qs-next {
-    padding-bottom: clamp(4rem, 8vw, 6rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li:first-child a {
+        padding-top: 4px;
+    }
+
+    a {
+        position: relative;
+        display: grid;
+        grid-template-columns: 28px minmax(0, 4fr) minmax(0, 7fr) auto;
+        align-items: center;
+        column-gap: 20px;
+        padding: 26px 0;
+        border-bottom: 1px solid $qs-line;
+        color: $white;
+        text-decoration: none;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 -1px;
+            height: 2px;
+            background: $primary;
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.7s $qs-ease;
+        }
+
+        &:hover::after {
+            transform: none;
+        }
+
+        .icon {
+            width: 22px;
+            height: 22px;
+            color: $primary;
+            transition: transform 0.4s $qs-ease;
+        }
+
+        &:hover .icon {
+            transform: translateX(6px);
+        }
+
+        &[target]:hover .icon {
+            transform: translate(3px, -3px);
+        }
+    }
+
+    .fab {
+        width: 28px;
+        color: rgba($white, 0.86);
+        font-size: 1.5rem;
+        text-align: center;
+    }
+
+    h3 {
+        margin: 0;
+        font-size: 1.375rem;
+        line-height: 1.35;
+    }
+
+    p {
+        color: $qs-muted;
+        font-size: 0.9375rem;
+        line-height: 1.6;
+    }
+}
+
+// The list closes up in a low window, so that it still fits next to the text.
+@media (max-height: 760px) {
+    .qs-steps {
+        top: calc(var(--nav-height) + 20px);
+        max-height: calc(100dvh - var(--nav-height) - 24px);
+    }
+
+    .qs-steps__list {
+        margin-top: 20px;
+    }
+
+    .qs-steps__item:not(:last-child) {
+        padding-bottom: 14px;
+    }
+}
+
+@media (max-width: $compact) {
+    .qs-path {
+        display: block;
+        padding-top: 40px;
+    }
+
+    .qs-body,
+    .qs-after > .qs-heading {
+        grid-column: 1 / -1;
+    }
+
+    .qs-steps {
+        position: static;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+
+    .qs-steps__list {
+        max-width: 40rem;
+        margin-top: 28px;
+    }
+
+    // Takes over for the list: the current step and how much of the path is done.
+    .qs-bar {
+        position: sticky;
+        top: var(--nav-height);
+        z-index: 10;
+        display: block;
+        height: 0;
+        margin-inline: calc(var(--page-margin) * -1);
+        visibility: hidden;
+        transition: visibility 0.4s;
+
+        &.is-shown {
+            visibility: visible;
+        }
+    }
+
+    .qs-bar__inner {
+        position: relative;
+        padding: 10px var(--page-margin) 6px;
+        background: $bg-color;
+        opacity: 0;
+        transform: translateY(-100%);
+        transition:
+            transform 0.5s $qs-ease,
+            opacity 0.3s;
+
+        // What scrolls by fades out below the bar instead of being cut.
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 100% 0 auto;
+            height: 18px;
+            background: linear-gradient($bg-color, rgba($bg-color, 0));
+        }
+
+        .is-shown > & {
+            opacity: 1;
+            transform: none;
+        }
+
+        p {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow: hidden;
+            font-size: 0.875rem;
+            font-weight: 600;
+            line-height: 1.4;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            isolation: isolate;
+        }
+
+        .qs-number {
+            width: 22px;
+            height: 22px;
+            font-size: 0.75rem;
+        }
+    }
+
+    .qs-bar__track {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 4px;
+        margin-top: 10px;
+
+        span {
+            height: 3px;
+            overflow: hidden;
+            border-radius: 2px;
+            background: rgba($white, 0.16);
+
+            &::before {
+                content: "";
+                display: block;
+                height: 100%;
+                border-radius: inherit;
+                background: $primary;
+                transform: scaleX(var(--read, 0));
+                transform-origin: left;
+            }
+        }
+    }
+
+    .qs-path .qs-body {
+        margin-top: 64px;
+        padding-top: 48px;
+        border-top: 1px solid $qs-line;
+    }
+
+    // Clear of the bar with the steps
+    .qs-first,
+    .qs-page .accordion-item {
+        scroll-margin-top: calc(var(--nav-height) + 80px);
+    }
+
+    .qs-body :is(a, summary, button) {
+        scroll-margin-top: calc(var(--nav-height) + 72px);
+    }
+
+    .qs-step {
+        scroll-margin-top: calc(var(--nav-height) + 80px);
+
+        + .qs-step {
+            margin-top: 64px;
+            scroll-margin-top: calc(var(--nav-height) + 32px);
+
+            .qs-page & {
+                padding-top: 48px;
+            }
+        }
+    }
+
+    .qs-after {
+        margin-top: 72px;
+
+        .qs-page & {
+            padding-top: 48px;
+        }
+
+        > .qs-body {
+            margin-top: 28px;
+        }
+    }
+}
+
+@media (max-width: $phone) {
+    .qs-heading {
+        font-size: 1.5rem;
+    }
+
+    .qs-subheading {
+        margin-top: 48px;
+        font-size: 1.25rem;
+    }
+
+    .qs-specs {
+        grid-template-columns: 1fr;
+        row-gap: 16px;
+    }
+
+    .qs-specs__list--recommended {
+        padding-inline: 20px;
+    }
+
+    .qs-rows li {
+        grid-template-columns: 28px minmax(0, 1fr);
+        column-gap: 16px;
+        row-gap: 6px;
+
+        p {
+            grid-column: 2;
+        }
+    }
+
+    .qs-tasks li {
+        column-gap: 16px;
+    }
+
+    .qs-note {
+        gap: 16px;
+        padding: 22px 20px;
+    }
+
+    .qs-prose p:first-child {
+        font-size: 1.0625rem;
+    }
+
+    .qs-download .btn {
+        width: 100%;
+    }
+
+    .qs-next a {
+        grid-template-columns: 28px minmax(0, 1fr) auto;
+        column-gap: 16px;
+        padding: 20px 0;
+
+        h3 {
+            font-size: 1.1875rem;
+        }
+
+        p {
+            grid-area: 2 / 2;
+        }
+
+        .icon {
+            grid-area: 1 / 3 / span 2;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qs-page *,
+    .qs-page *::before,
+    .qs-page *::after,
+    .qs-page .accordion-item::details-content {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    // The line goes step by step instead of with every bit of scrolling.
+    .qs-steps__item::after {
+        opacity: 0;
+        transform: none;
+    }
+
+    .qs-steps__item.is-reached:not(.is-current)::after {
+        opacity: 1;
+    }
 }

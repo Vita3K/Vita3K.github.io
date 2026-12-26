@@ -1,224 +1,508 @@
-.faq-page {
-    padding: 6.5rem 0 5rem;
-    background-color: $gray-900;
+// Styling for the FAQ page
 
-    .list {
-        width: 100%;
-        max-width: 60rem;
-        margin: 0 auto;
+$faq-ease: cubic-bezier(0.22, 1, 0.36, 1);
+$faq-line: 1px solid rgba($white, 0.14);
+
+.faq-list {
+    grid-column: 5 / -1;
+    min-width: 0;
+}
+
+// The entry, with the button to copy its link lying over the right end of the question. The button
+// stands beside the question instead of in it, as a <summary> is a button of its own.
+.faq-item {
+    --space: 20px;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-bottom: $faq-line;
+
+    > * {
+        grid-area: 1 / 1;
     }
+}
 
-    .entry {
+.faq-entry {
+    interpolate-size: allow-keywords;
+    scroll-margin-top: calc(var(--nav-height) - 1px);
+
+    > summary {
         position: relative;
-        padding: 2rem 1.5rem 2.1rem;
-        border-top: 1px solid rgba($white, 0.07);
-        border-radius: 1rem;
-        scroll-margin-top: 6rem;
-        transition: background-color 0.3s ease;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 36px;
+        align-items: start;
+        // The button to copy the link stands in the gap.
+        column-gap: 64px;
+        padding-block: var(--space);
+        cursor: pointer;
+        list-style: none;
 
-        &:last-child {
-            border-bottom: 1px solid rgba($white, 0.07);
-        }
-
-        &:hover {
-            background: rgba($white, 0.02);
-        }
-
-        // A question opened from a shared link is lit up so it is easy to find.
-        &:has(h2:target) {
-            background: rgba($primary, 0.07);
-            box-shadow: inset 3px 0 0 $primary;
-            animation: faq-target 1.6s ease-out;
-        }
-
-        .link-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            margin-left: 0.15rem;
-            padding: 0.3rem 0.45rem;
-            border: none;
-            border-radius: 999px;
-            background: none;
-            color: currentColor;
-            font-size: 0.75rem;
-            font-weight: 600;
-            letter-spacing: 0;
-            vertical-align: middle;
-            cursor: pointer;
-            opacity: 0;
-            transition: opacity 0.15s, background-color 0.2s, color 0.2s;
-            flex-shrink: 0;
-
-            &:hover {
-                background: rgba($white, 0.08);
-            }
-
-            &.copied {
-                opacity: 1 !important;
-                background: rgba(#3ecf5a, 0.14);
-                color: #7ee08f;
-            }
-        }
-
-        h2:hover .link-btn,
-        .link-btn:focus-visible {
-            opacity: 0.6;
-        }
-
-        .link-btn:hover {
-            opacity: 1 !important;
-        }
-
-        .label {
-            display: block;
-            width: 2.35rem;
-            height: 2.35rem;
-            margin-top: 0.1rem;
-            object-fit: contain;
-            flex: 0 0 auto;
-        }
-
-        .question-row,
-        .answer-row {
-            display: grid;
-            grid-template-columns: 2.6rem minmax(0, 1fr);
-            column-gap: 1.1rem;
-            align-items: start;
-        }
-
-        .question-row {
-            margin-bottom: 1rem;
-
-            h2 {
-                margin: 0.25rem 0 0;
-                scroll-margin-top: 7rem;
-                color: $white;
-                font-size: clamp(1.25rem, 2vw, 1.6rem);
-                font-weight: 800;
-                letter-spacing: -0.02em;
-                line-height: 1.3;
-                text-wrap: balance;
-            }
-        }
-
-        .answer-row {
-            .label {
-                opacity: 0.85;
-            }
-
-            .answer {
-                color: rgba($white, 0.74);
-                font-size: 1rem;
-                line-height: 1.8;
-
-                p,
-                ul,
-                ol,
-                .specs {
-                    margin: 0;
-                }
-
-                p+p,
-                p+ul,
-                p+ol,
-                p+.specs,
-                ul+p,
-                ol+p,
-                .specs+p {
-                    margin-top: 0.9rem;
-                }
-
-                ul,
-                ol {
-                    padding-left: 1.2rem;
-                }
-
-                li+li {
-                    margin-top: 0.45rem;
-                }
-
-                li::marker {
-                    color: $primary;
-                }
-
-                h3 {
-                    margin: 0 0 0.7rem;
-                    font-size: 0.8rem;
-                    font-weight: 700;
-                    letter-spacing: 0.14em;
-                    text-transform: uppercase;
-                    color: $primary;
-                }
-
-                strong {
-                    color: $white;
-                }
-
-                code {
-                    padding: 0.1rem 0.42rem;
-                    border-radius: 0.4rem;
-                    border: 1px solid rgba($white, 0.08);
-                    background: rgba($white, 0.05);
-                    color: #ffcbb8;
-                    font-size: 0.88em;
-                }
-
-                a {
-                    text-decoration-thickness: 1px;
-                    text-underline-offset: 0.2em;
-
-                    &:hover {
-                        text-decoration-thickness: 2px;
-                    }
-                }
-
-                .specs {
-                    display: grid;
-                    grid-template-columns: repeat(2, minmax(0, 1fr));
-                    gap: 1rem;
-
-                    > div {
-                        padding: 1.1rem 1.25rem;
-                        border: 1px solid rgba($white, 0.07);
-                        border-radius: 0.85rem;
-                        background: rgba($white, 0.03);
-                    }
-                }
-            }
+        &::-webkit-details-marker {
+            display: none;
         }
     }
 
-    @media (max-width: 575.98px) {
-        .entry {
-            padding: 1.6rem 0.25rem;
+    h2 {
+        margin: 0;
+        // Level with the round button while it is a single line.
+        padding-block: max(0px, (36px - 1.35em) / 2);
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: -0.015em;
+        text-wrap: pretty;
+        overflow-wrap: break-word;
+        transition:
+            color 0.2s,
+            transform 0.45s $faq-ease;
+    }
 
-            .question-row,
-            .answer-row {
-                grid-template-columns: 2rem minmax(0, 1fr);
-                column-gap: 0.8rem;
-            }
+    > summary:hover h2 {
+        transform: translateX(6px);
+    }
 
-            .label {
-                width: 1.9rem;
-                height: 1.9rem;
-            }
+    // The question a link was made for.
+    &:target h2 {
+        animation: faq-found 2.4s ease-out;
+    }
 
-            .answer-row .answer .specs {
-                grid-template-columns: 1fr;
+    &::details-content {
+        height: 0;
+        overflow: clip;
+        transition:
+            height 0.5s $faq-ease,
+            content-visibility 0.5s allow-discrete;
+    }
+
+    &[open]::details-content {
+        height: auto;
+    }
+
+    &.faq-entry--linked::details-content {
+        transition: none;
+    }
+
+    &[open] .faq-answer > * {
+        animation: faq-rise 0.55s $faq-ease backwards;
+
+        @for $i from 2 through 5 {
+            &:nth-child(#{$i}) {
+                animation-delay: #{($i - 1) * 50}ms;
             }
+        }
+
+        &:nth-child(n + 6) {
+            animation-delay: 250ms;
         }
     }
 }
 
-@keyframes faq-target {
+.faq-entry__toggle {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba($white, 0.22);
+    border-radius: 50%;
+    transition:
+        background-color 0.2s,
+        border-color 0.2s;
+
+    .icon {
+        width: 16px;
+        height: 16px;
+        transition: transform 0.5s $faq-ease;
+    }
+
+    summary:hover & {
+        border-color: $primary;
+        background: $primary;
+    }
+
+    .faq-entry[open] & .icon {
+        transform: rotate(135deg);
+    }
+}
+
+.faq-link {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: start;
+    justify-self: end;
+    gap: 7px;
+    min-width: 36px;
+    height: 36px;
+    margin: var(--space) 46px 0 0;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 18px;
+    background: none;
+    color: rgba($white, 0.62);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition:
+        background-color 0.2s,
+        color 0.2s,
+        opacity 0.2s;
+
+    .icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    &:hover {
+        background: rgba($white, 0.1);
+        color: $white;
+    }
+
+    &:focus-visible {
+        border-radius: 18px;
+    }
+
+    &.faq-link--copied {
+        background: #24382a;
+        color: #8fe6a0;
+
+        .icon {
+            animation: faq-copied 0.45s cubic-bezier(0.34, 1.7, 0.5, 1);
+        }
+    }
+
+    // With a mouse it only shows up on the question it is needed for.
+    @media (hover: hover) {
+        .faq-item:not(:hover, :focus-within) &:not(.faq-link--copied) {
+            opacity: 0;
+        }
+    }
+
+    // A finger gets it with the answer.
+    @media (hover: none) {
+        .faq-entry:not([open]) + &:not(:focus-visible) {
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+}
+
+// The answer
+
+.faq-answer {
+    padding: 4px 0 36px;
+    color: rgba($white, 0.74);
+    line-height: 1.7;
+    // Paths are longer than a phone is wide, all the more with larger text.
+    overflow-wrap: anywhere;
+
+    > * {
+        margin: 0;
+    }
+
+    > * + * {
+        margin-top: 14px;
+    }
+
+    ul,
+    ol {
+        padding-left: 1.25rem;
+    }
+
+    li + li {
+        margin-top: 6px;
+    }
+
+    li::marker {
+        color: $primary;
+        font-weight: 700;
+    }
+
+    strong {
+        color: $white;
+        font-weight: 700;
+    }
+
+    code {
+        padding: 0.12em 0.4em;
+        border-radius: 6px;
+        background: rgba($white, 0.09);
+        color: rgba($white, 0.92);
+        font-size: 0.875em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
+
+    a {
+        // Clear of the question, which stays above the answer.
+        scroll-margin-top: calc(var(--nav-height) + 110px);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+
+        &:hover {
+            color: #ff8b6f;
+            text-decoration-thickness: 2px;
+        }
+    }
+
+    .specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px var(--page-gutter);
+        margin-block: 24px;
+
+        h3 {
+            margin: 0;
+            padding-bottom: 10px;
+            border-bottom: $faq-line;
+            color: $white;
+            font-size: 1.0625rem;
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            margin: 0;
+            padding-block: 9px;
+            border-bottom: $faq-line;
+            font-size: 0.9375rem;
+            line-height: 1.55;
+        }
+    }
+}
+
+// While its answer is being read the question stays below the navbar, with a line that shows how far
+// into the answer the reader is. Browsers without scroll timelines let it scroll away, and so do
+// windows as low as those of a phone on its side.
+@media (min-height: 30em) {
+    @supports (animation-timeline: view()) {
+        .faq-entry[open] {
+            view-timeline: --faq-entry block;
+            view-timeline-inset: var(--nav-height) 0;
+
+            > summary {
+                position: sticky;
+                top: var(--nav-height);
+                z-index: 1;
+
+                // The ground only comes in below the navbar, further up the lights of the page show through.
+                &,
+                &::after {
+                    animation: faq-ground linear both;
+                    animation-timeline: --faq-entry;
+                    animation-range: exit-crossing 0% exit-crossing 2px;
+                }
+
+                &::before,
+                &::after {
+                    content: "";
+                    position: absolute;
+                    inset: 100% 0 auto;
+                    pointer-events: none;
+                }
+
+                &::before {
+                    z-index: 1;
+                    height: 2px;
+                    background: $primary;
+                    transform: scaleX(0);
+                    transform-origin: left;
+                    animation: faq-read linear both;
+                    animation-timeline: --faq-entry;
+                    // Full once the last line has gone below the question.
+                    animation-range: exit-crossing 0% exit-crossing calc(100% - 112px);
+                }
+
+                &::after {
+                    height: 28px;
+                    mask-image: linear-gradient(#000, transparent);
+                }
+            }
+        }
+
+        .faq-entry[open] + .faq-link {
+            position: sticky;
+            top: calc(var(--nav-height) + var(--space));
+        }
+    }
+}
+
+// The ball
+
+.faq-ball {
+    --color: #ffc53d;
+
+    @include frosted-glass(var(--color));
+
+    position: sticky;
+    top: calc(var(--nav-height) + 48px);
+    grid-column: 1 / span 4;
+    align-self: start;
+    display: grid;
+    width: 168px;
+    aspect-ratio: 1;
+    margin-top: 48px;
+    overflow: hidden;
+    border-radius: 50%;
+    animation: faq-ball-in 0.9s $faq-ease 0.3s backwards;
+
+    // The glass over the picture, as on the home screen.
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        @include glass-rim;
+    }
+
+    svg {
+        grid-area: 1 / 1;
+        place-self: center;
+        width: 66%;
+        height: 66%;
+        fill: none;
+        stroke: $white;
+        stroke-width: 3.4;
+        stroke-linecap: round;
+        transition:
+            translate 0.8s $faq-ease,
+            rotate 0.8s $faq-ease;
+    }
+}
+
+.faq-ball__answer {
+    // Another answer, another turn.
+    rotate: calc((var(--turns) - 1) * 360deg);
+}
+
+.faq-body:not(:has(.faq-entry[open])) .faq-ball__answer {
+    translate: -160% 0;
+    rotate: -200deg;
+}
+
+.faq-body:has(.faq-entry[open]) .faq-ball__question {
+    translate: 160% 0;
+    rotate: 200deg;
+}
+
+@keyframes faq-ball-in {
     from {
-        background: rgba($primary, 0.2);
+        opacity: 0;
+        transform: translateX(-60px) rotate(-120deg);
+    }
+}
+
+@keyframes faq-found {
+    0%,
+    40% {
+        color: $primary;
+    }
+}
+
+@keyframes faq-copied {
+    from {
+        transform: scale(0.4);
+    }
+}
+
+@keyframes faq-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes faq-ground {
+    from {
+        background-color: rgba($bg-color, 0);
+    }
+
+    to {
+        background-color: $bg-color;
+    }
+}
+
+@keyframes faq-read {
+    to {
+        transform: none;
+    }
+}
+
+@media (max-width: $compact) {
+    .faq-list {
+        grid-column: 1 / -1;
+    }
+
+    // At the right end of the title.
+    .faq-ball {
+        position: absolute;
+        top: calc(var(--nav-height) + clamp(1.75rem, 3.5vw, 3rem));
+        right: var(--page-margin);
+        width: 116px;
+        margin: 0;
+    }
+}
+
+@media (max-width: $phone) {
+    .faq-ball {
+        width: 88px;
+    }
+
+    .faq-item {
+        --space: 16px;
+    }
+
+    .faq-entry {
+        > summary {
+            column-gap: 48px;
+        }
+
+        h2 {
+            font-size: 1.0625rem;
+        }
+    }
+
+    .faq-link {
+        margin-right: 40px;
+    }
+
+    .faq-answer {
+        // The room on the right is for the grounds of paths that fill the line.
+        padding: 4px 6px 28px 0;
+
+        a {
+            scroll-margin-top: calc(var(--nav-height) + 150px);
+        }
+
+        .specs {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .faq-page .entry:has(h2:target) {
+    .faq-entry h2,
+    .faq-entry::details-content,
+    .faq-entry__toggle .icon,
+    .faq-ball svg {
+        transition: none;
+    }
+
+    .faq-entry > summary:hover h2 {
+        transform: none;
+    }
+
+    .faq-ball,
+    .faq-link.faq-link--copied .icon,
+    .faq-entry:target h2,
+    .faq-entry[open] .faq-answer > * {
         animation: none;
+    }
+
+    .faq-entry[open] > summary::before {
+        display: none;
     }
 }

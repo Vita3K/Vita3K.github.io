@@ -1,115 +1,241 @@
-// Expandable panels, used by the dumping guides on the quickstart page
+// Expandable panels, used by the dumping guides and the troubleshooting list on the quickstart page
+
+$accordion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+$accordion-line: rgba($white, 0.14);
 
 .accordion-item {
+    position: relative;
     interpolate-size: allow-keywords;
-    margin-bottom: 0.85rem;
-    border: 1px solid rgba($white, 0.08);
-    border-radius: 1.1rem;
-    background: rgba($white, 0.025);
-    transition: border-color 0.3s ease, background-color 0.3s ease;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
 
-    &:hover {
-        border-color: rgba($white, 0.16);
+    // Bootstrap has an accordion of its own, which takes the upper line from all but the first.
+    &,
+    &:not(:first-of-type) {
+        border-top: 1px solid $accordion-line;
     }
 
-    &[open] {
-        border-color: rgba($primary, 0.4);
-        background: rgba($white, 0.035);
+    &:last-of-type {
+        border-bottom: 1px solid $accordion-line;
+        border-radius: 0;
+    }
+
+    // Drawn along the top of the panel that is open.
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -1px 0 auto;
+        height: 2px;
+        background: $primary;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.7s $accordion-ease;
+    }
+
+    &[open]::before {
+        transform: none;
     }
 
     &::details-content {
         height: 0;
         overflow: clip;
-        transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.45s allow-discrete;
+        opacity: 0;
+        transition:
+            height 0.5s $accordion-ease,
+            opacity 0.4s ease,
+            content-visibility 0.5s allow-discrete;
     }
 
     &[open]::details-content {
         height: auto;
+        opacity: 1;
     }
 
-    .accordion-link {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 1.25rem 1.5rem;
+    // Opened by a link, which has to know how long the page is.
+    &.accordion-item--linked::details-content {
+        transition: none;
+    }
+}
+
+.accordion-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px 0;
+    color: $white;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    > :first-child {
+        transition: transform 0.45s $accordion-ease;
+    }
+
+    &:hover > :first-child {
+        transform: translateX(6px);
+    }
+
+    .accordion-item--small & {
+        padding: 18px 0;
+        font-size: 1.0625rem;
+        font-weight: 600;
+    }
+}
+
+.accordion-chevron {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba($white, 0.22);
+    transition:
+        transform 0.5s $accordion-ease,
+        background-color 0.2s,
+        box-shadow 0.2s;
+
+    &::before {
+        content: "";
+        width: 9px;
+        height: 9px;
+        margin-top: -4px;
+        border: solid $white;
+        border-width: 0 2px 2px 0;
+        border-radius: 1px;
+        transform: rotate(45deg);
+    }
+
+    .accordion-link:hover & {
+        box-shadow: inset 0 0 0 1px $primary;
+    }
+
+    .accordion-item[open] & {
+        background: $primary;
+        box-shadow: none;
+        transform: rotate(180deg);
+    }
+}
+
+.accordion-body {
+    padding: 4px 0 32px;
+
+    > p {
+        color: rgba($white, 0.74);
+        font-size: 0.9375rem;
+        line-height: 1.75;
+        text-wrap: pretty;
+    }
+
+    .accordion-item--small & {
+        padding: 0 56px 24px 0;
+    }
+}
+
+// A guide inside a panel
+
+.answer {
+    color: rgba($white, 0.78);
+    font-size: 0.9375rem;
+    line-height: 1.75;
+
+    + .answer {
+        margin-top: 40px;
+    }
+
+    h4 {
+        margin: 0;
         color: $white;
-        font-size: clamp(1.1rem, 2vw, 1.35rem);
-        font-weight: 700;
-        cursor: pointer;
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
+        font-size: 1.0625rem;
+        line-height: 1.5;
     }
 
-    .accordion-chevron {
-        position: relative;
-        flex: none;
-        width: 2.2rem;
-        height: 2.2rem;
-        border-radius: 50%;
-        background: rgba($primary, 0.14);
-        transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    p {
+        margin-top: 10px;
+    }
 
+    ol {
+        margin: 20px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        position: relative;
+        padding: 0 0 18px 44px;
+
+        // The numbers hang on a line of their own, like the steps of the page.
         &::before {
+            content: counter(list-item);
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            box-shadow: inset 0 0 0 1px rgba($white, 0.28);
+            color: $white;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        &:not(:last-child)::after {
             content: "";
             position: absolute;
-            top: 44%;
-            left: 50%;
-            width: 0.55rem;
-            height: 0.55rem;
-            border-right: 2px solid $primary;
-            border-bottom: 2px solid $primary;
-            transform: translate(-50%, -50%) rotate(45deg);
+            inset: 30px auto 4px 12.5px;
+            width: 1px;
+            background: rgba($white, 0.2);
+        }
+
+        &:last-child {
+            padding-bottom: 0;
         }
     }
 
-    &[open] .accordion-chevron {
-        background: $primary;
-        transform: rotate(180deg);
+    ol ol {
+        margin-top: 0;
+        padding-top: 1px;
 
-        &::before {
-            border-color: $white;
-        }
-    }
-
-    .accordion-body {
-        padding: 0 1.5rem 1.25rem;
-    }
-
-    .answer {
-        position: relative;
-        padding-left: 1.25rem;
-        border-left: 3px solid rgba($primary, 0.55);
-        color: rgba($white, 0.78);
-
-        + .answer {
-            margin-top: 1.5rem;
-        }
-
-        h5 {
-            color: $white;
-            font-size: 1.05rem;
-            line-height: 1.5;
-        }
-
-        ol {
-            padding-left: 1.3rem;
-        }
-
-        li {
-            margin-top: 0.5rem;
-        }
-
-        li::marker {
-            color: $primary;
-            font-weight: 700;
+        li::before {
+            content: counter(list-item, upper-alpha);
         }
     }
 }
 
-.padding-wrapper {
-    padding: 0.5rem 0;
+.answer__more {
+    color: $white;
+    font-size: 1.0625rem;
+    font-weight: 700;
+
+    .answer & {
+        margin-top: 28px;
+    }
+}
+
+@media (max-width: $phone) {
+    .accordion-link {
+        font-size: 1.125rem;
+    }
+
+    .accordion-item--small .accordion-body {
+        padding-right: 0;
+    }
+
+    .answer li {
+        padding-left: 38px;
+    }
 }

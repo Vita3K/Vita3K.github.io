@@ -1,10 +1,12 @@
 <script lang="ts">
+    import Icon from "#lib/components/Icon.svelte";
     import { m } from "#lib/paraglide/messages.js";
 
     let {
         name,
         link,
         icon,
+        color,
         primaryText,
         secondaryText = null,
         secondaryLink = null,
@@ -13,6 +15,8 @@
         name: string;
         link: string;
         icon: string;
+        /** Of the ball the icon stands in. */
+        color: string;
         primaryText: string;
         secondaryText?: string | null;
         secondaryLink?: string | null;
@@ -29,19 +33,34 @@
     );
 </script>
 
-<article class="download-card" class:download-card--recommended={recommended}>
-    {#if recommended}
-        <span class="download-card__badge">{m.download_recommended()}</span>
-    {/if}
-    <i class={`fab ${icon} download-card__icon`} aria-hidden="true"></i>
-    <h3 class="download-card__name">{name}</h3>
-    <div class="download-card__actions">
-        <a download class="btn btn-primary" href={linkTimed}>
-            <i class="fas fa-download" aria-hidden="true"></i>
+<article class="download-box" class:download-box--own={recommended}>
+    <span class="download-box__ball" style:--color={color} aria-hidden="true">
+        <i class={`fab ${icon}`}></i>
+    </span>
+    <div class="download-box__name">
+        {#if recommended}
+            <p>{m.download_recommended()}</p>
+        {/if}
+        <h2>{name}</h2>
+    </div>
+    <div class="download-box__actions">
+        <a
+            download
+            class={recommended ? "btn btn-primary btn-xl" : "download-link"}
+            href={linkTimed}
+            aria-label={`${name} — ${primaryText}`}
+        >
+            <Icon name="download" />
             {primaryText}
         </a>
         {#if secondaryText && secondaryLinkTimed}
-            <a download class="btn btn-ghost" href={secondaryLinkTimed}>
+            <a
+                download
+                class={recommended ? "btn btn-ghost btn-xl" : "download-link"}
+                href={secondaryLinkTimed}
+                aria-label={`${name} — ${secondaryText}`}
+            >
+                <Icon name="download" />
                 {secondaryText}
             </a>
         {/if}

@@ -1,10 +1,24 @@
 <script lang="ts">
+    import { resolve } from "$app/paths";
+    import { reveal } from "#lib/actions/reveal.js";
     import CompositeMeta from "#lib/components/CompositeMeta.svelte";
+    import Icon from "#lib/components/Icon.svelte";
     import PageHeader from "#lib/components/PageHeader.svelte";
+    import TranslatedHtml from "#lib/components/TranslatedHtml.svelte";
     import { m } from "#lib/paraglide/messages.js";
-    import { sanitize } from "#lib/sanitize.js";
 
     let { data } = $props();
+
+    const picture = $derived(data.posts.length ? findPicture(data.posts[0].html.body) : undefined);
+
+    /** The "after" of the first before and after pair in a post, or else its first picture. */
+    function findPicture(body: string) {
+        const [, comparison = ""] = body.split('class="image-compare"');
+        const sources = (html: string) =>
+            Array.from(html.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g), ([, src]) => src);
+
+        return sources(comparison)[1] ?? sources(body)[0];
+    }
 </script>
 
 <svelte:head>
@@ -17,50 +31,52 @@
     content={`Vita3K blog - ${data.posts.length} posts`}
 />
 
-<section class="page-route blog-page blog-index bg-dark text-white">
-    <div class="container" id="blog-container">
-        <div class="blog-index-header">
-            <PageHeader
-                title={m.nav_blog()}
-                description="Our infrequent progress reports on the state of the emulator."
-            />
-        </div>
+<section class="page-route page blog-page">
+    <div class="site-wrap">
+        <PageHeader
+            title={m.nav_blog()}
+            description="Our infrequent progress reports on the state of the emulator."
+            descriptionLang="en"
+        />
 
-        <div class="blog-list" role="list">
-        {#each data.posts as post (post.slug)}
-            <article class="blog-card" role="listitem">
-                <a class="blog-card-link" href={post.url}>
-                    <div class="blog-card-frame">
-                        <div class="blog-card-meta">
+        <ol class="blog-list">
+            {#each data.posts as post, index (post.slug)}
+                <li use:reveal={index === 0 ? 200 : 0}>
+                    <article
+                        class="blog-row site-grid"
+                        class:blog-row--newest={index === 0}
+                        class:blog-row--pictured={index === 0 && picture}
+                    >
+                        {#if index === 0 && picture}
+                            <div class="blog-row__picture">
+                                <img src={picture} alt="" />
+                            </div>
+                        {/if}
+
+                        <div class="blog-row__meta">
                             {#if post.publishedLabel}
-                                <span class="blog-card-date">{post.publishedLabel}</span>
+                                <time datetime={post.slug.slice(0, 10)} lang="en">{post.publishedLabel}</time>
                             {/if}
-                            <span class="blog-card-author">
-                                {@html sanitize(m.blog_written_by({
+                            <span>
+                                <TranslatedHtml html={m.blog_written_by({
                                     author: post.meta.author,
-                                }))}
+                                })} />
                             </span>
                         </div>
 
-                        <div class="blog-card-content">
-                            <h2 class="blog-post-title section-heading">
-                                {post.meta.title}
+                        <div class="blog-row__body">
+                            <h2 lang="en">
+                                <a href={resolve("/blog/[slug]", { slug: post.slug })}>{post.meta.title}</a>
                             </h2>
-                            <p class="blog-card-excerpt">
-                                {post.excerptText}
+                            <p class="blog-row__excerpt" lang="en">{post.excerptText}</p>
+                            <p class="blog-row__more" aria-hidden="true">
+                                {m.blog_read_more()}
+                                <Icon name="arrow-right" />
                             </p>
                         </div>
-
-                        <div class="blog-card-cta" aria-hidden="true">
-                            <span class="read-more">
-                                {m.blog_read_more()}
-                                <span class="read-more-arrow">→</span>
-                            </span>
-                        </div>
-                    </div>
-                </a>
-            </article>
-        {/each}
-        </div>
+                    </article>
+                </li>
+            {/each}
+        </ol>
     </div>
 </section>
